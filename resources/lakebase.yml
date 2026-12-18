@@ -1,0 +1,50 @@
+resources:
+  database_instances:
+    gw_lakebase:
+      name: gw-lakebase
+      capacity: CU_1
+
+  # UC schema that holds the synced table entity; maps to the Postgres schema of the same name
+  schemas:
+    planner:
+      catalog_name: ${var.catalog}
+      name: planner
+      comment: Lakebase-synced operational tables served to the reorder planner app
+
+  # gold.reorder_recommendations (Delta) -> planner.reorder_recommendations (Postgres) for low-latency app reads.
+  # Snapshot mode: the source is rebuilt with CREATE OR REPLACE each run; refreshed by the forecast job.
+  synced_database_tables:
+    reorder_recommendations_synced:
+      name: ${var.catalog}.${resources.schemas.planner.name}.reorder_recommendations
+      database_instance_name: ${resources.database_instances.gw_lakebase.name}
+      logical_database_name: gw_ops
+      spec:
+        source_table_full_name: ${var.catalog}.gold.reorder_recommendations
+        primary_key_columns: [recommendation_id]
+        scheduling_policy: SNAPSHOT
+        create_database_objects_if_missing: true
+        new_pipeline_spec:
+          storage_catalog: ${var.catalog}
+          storage_schema: ${resources.schemas.gold.name}
+
+  jobs:
+    gw_lakebase_setup:
+      name: gw_supply_chain_lakebase_setup
+      description: Create the Lakebase planner decision table and grant the app's service principal access
+      tasks:
+        - task_key: setup
+          environment_key: pg
+          spark_python_task:
+            python_file: ../scripts/lakebase_setup.py
+            parameters:
+              - --instance
+              - ${resources.database_instances.gw_lakebase.name}
+              - --app
+              - ${resources.apps.gw_app.name}
+      environments:
+        - environment_key: pg
+          spec:
+            environment_version: "3"
+            dependencies:
+              - psycopg[binary]>=3.2
+              - databricks-sdk>=0.65
