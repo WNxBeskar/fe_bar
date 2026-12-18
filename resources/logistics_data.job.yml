@@ -1,0 +1,20 @@
+resources:
+  jobs:
+    gw_generate_logistics_data:
+      name: gw_supply_chain_generate_logistics_data
+      description: Add simulated lane rate cards, tariff schedule and stock transfers, then refresh the pipeline
+      tasks:
+        - task_key: generate_logistics
+          environment_key: default
+          spark_python_task:
+            python_file: ../src/data_gen/generate_logistics_data.py
+            parameters: ["--output", "/Volumes/${var.catalog}/bronze/raw_landing"]
+        - task_key: refresh_medallion
+          depends_on:
+            - task_key: generate_logistics
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.gw_medallion.id}
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "3"
