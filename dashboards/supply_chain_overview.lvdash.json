@@ -1,0 +1,2046 @@
+{
+  "datasets": [
+    {
+      "name": "kpi_sales",
+      "displayName": "Sales KPIs, last 12 months",
+      "queryLines": [
+        "SELECT MEASURE(`Net Sales GBP`) AS net_sales, MEASURE(`Gross Margin Pct`) AS gm_pct,\n",
+        "       MEASURE(`Unit Fill Rate`) AS fill_rate, MEASURE(`OTIF Rate`) AS otif,\n",
+        "       MEASURE(`Lost Sales GBP`) AS lost_sales\n",
+        "FROM fe_bar_tinsley_catalog.gold_semantic.sales_performance WHERE `Order Date` > (SELECT DATE_SUB(MAX(order_date), 365) FROM fe_bar_tinsley_catalog.silver.fct_order_line)\n"
+      ]
+    },
+    {
+      "name": "kpi_stock",
+      "displayName": "Stock and risk KPIs, latest",
+      "queryLines": [
+        "SELECT i.wos, i.on_hand_value, r.exp_lost_sales, r.high_risk_lines\n",
+        "FROM (SELECT MEASURE(`Weeks of Supply`) AS wos, MEASURE(`Avg On Hand Value GBP`) AS on_hand_value\n",
+        "      FROM fe_bar_tinsley_catalog.gold_semantic.inventory_health WHERE `Is Latest Snapshot`) i\n",
+        "CROSS JOIN (SELECT MEASURE(`Expected Lost Sales GBP`) AS exp_lost_sales,\n",
+        "                   MEASURE(`Lines At High Risk`) AS high_risk_lines FROM fe_bar_tinsley_catalog.gold_semantic.stockout_risk) r\n"
+      ]
+    },
+    {
+      "name": "weekly_by_dc",
+      "displayName": "Weekly sales and fill rate by DC, last 52 weeks",
+      "queryLines": [
+        "SELECT `Order Week` AS week, CASE DC WHEN 'Memphis Distribution Centre' THEN 'Memphis' WHEN 'Nottingham Distribution Centre' THEN 'Nottingham' WHEN 'Rotterdam EU Hub' THEN 'Rotterdam' WHEN 'Sydney Distribution Centre' THEN 'Sydney' END AS dc, MEASURE(`Net Sales GBP`) AS net_sales,\n",
+        "       MEASURE(`Unit Fill Rate`) AS fill_rate\n",
+        "FROM fe_bar_tinsley_catalog.gold_semantic.sales_performance WHERE `Order Week` > (SELECT DATE_SUB(MAX(order_date), 364) FROM fe_bar_tinsley_catalog.silver.fct_order_line) GROUP BY ALL\n"
+      ]
+    },
+    {
+      "name": "by_game_system",
+      "displayName": "Sales, margin and lost sales by game system, last 12 months",
+      "queryLines": [
+        "SELECT `Game System` AS game_system, MEASURE(`Net Sales GBP`) AS net_sales,\n",
+        "       MEASURE(`Gross Margin Pct`) AS gm_pct, MEASURE(`Lost Sales GBP`) AS lost_sales\n",
+        "FROM fe_bar_tinsley_catalog.gold_semantic.sales_performance WHERE `Order Date` > (SELECT DATE_SUB(MAX(order_date), 365) FROM fe_bar_tinsley_catalog.silver.fct_order_line) GROUP BY ALL\n"
+      ]
+    },
+    {
+      "name": "stock_by_dc",
+      "displayName": "Stock cover and excess by DC, latest",
+      "queryLines": [
+        "SELECT CASE DC WHEN 'Memphis Distribution Centre' THEN 'Memphis' WHEN 'Nottingham Distribution Centre' THEN 'Nottingham' WHEN 'Rotterdam EU Hub' THEN 'Rotterdam' WHEN 'Sydney Distribution Centre' THEN 'Sydney' END AS dc, MEASURE(`Weeks of Supply`) AS wos, MEASURE(`Excess Stock Value GBP`) AS excess_value,\n",
+        "       MEASURE(`Stockout SKU Day Rate`) AS oos_rate\n",
+        "FROM fe_bar_tinsley_catalog.gold_semantic.inventory_health WHERE `Is Latest Snapshot` GROUP BY ALL\n"
+      ]
+    },
+    {
+      "name": "risk_by_dc",
+      "displayName": "Stockout risk by DC",
+      "queryLines": [
+        "SELECT CASE DC WHEN 'Memphis Distribution Centre' THEN 'Memphis' WHEN 'Nottingham Distribution Centre' THEN 'Nottingham' WHEN 'Rotterdam EU Hub' THEN 'Rotterdam' WHEN 'Sydney Distribution Centre' THEN 'Sydney' END AS dc, MEASURE(`Expected Lost Sales GBP`) AS exp_lost_sales,\n",
+        "       MEASURE(`Lines At High Risk`) AS high_risk_lines\n",
+        "FROM fe_bar_tinsley_catalog.gold_semantic.stockout_risk GROUP BY ALL\n"
+      ]
+    },
+    {
+      "name": "risk_top",
+      "displayName": "Top stockout risks",
+      "queryLines": [
+        "SELECT CASE DC WHEN 'Memphis Distribution Centre' THEN 'Memphis' WHEN 'Nottingham Distribution Centre' THEN 'Nottingham' WHEN 'Rotterdam EU Hub' THEN 'Rotterdam' WHEN 'Sydney Distribution Centre' THEN 'Sydney' END AS dc, SKU AS sku, Product AS product, `Faction Abbrev` AS faction, Priority AS priority,\n",
+        "       MEASURE(`Avg Stockout Probability`) AS stockout_probability,\n",
+        "       MEASURE(`Expected Lost Sales GBP`) AS expected_lost_sales,\n",
+        "       MEASURE(`Forward Weeks of Supply`) AS forward_wos,\n",
+        "       MEASURE(`Recommended Order Value GBP`) AS recommended_order_value\n",
+        "FROM fe_bar_tinsley_catalog.gold_semantic.stockout_risk GROUP BY ALL ORDER BY expected_lost_sales DESC LIMIT 25\n"
+      ]
+    },
+    {
+      "name": "forecast_weekly",
+      "displayName": "Actual vs forecast units, backtest",
+      "queryLines": [
+        "SELECT `Target Week` AS week, 'Actual' AS series, MEASURE(`Actual Units`) AS units\n",
+        "FROM fe_bar_tinsley_catalog.gold_semantic.forecast_accuracy WHERE `Record Type` = 'Backtest' GROUP BY ALL\n",
+        "UNION ALL\n",
+        "SELECT `Target Week`, 'Forecast', MEASURE(`Forecast Units`)\n",
+        "FROM fe_bar_tinsley_catalog.gold_semantic.forecast_accuracy WHERE `Record Type` = 'Backtest' GROUP BY ALL\n"
+      ]
+    },
+    {
+      "name": "kpi_supply",
+      "displayName": "Supplier, logistics and data quality KPIs",
+      "queryLines": [
+        "SELECT sp.otif, sp.lt_vs_quoted, lg.logistics_cost, lg.duty_paid, fa.accuracy, q.quarantined\n",
+        "FROM (SELECT MEASURE(`Supplier OTIF Rate`) AS otif, MEASURE(`Lead Time Variance vs Quoted Days`) AS lt_vs_quoted\n",
+        "      FROM fe_bar_tinsley_catalog.gold_semantic.supplier_performance) sp\n",
+        "CROSS JOIN (SELECT MEASURE(`Total Logistics Cost GBP`) AS logistics_cost, MEASURE(`Duty Paid GBP`) AS duty_paid\n",
+        "            FROM fe_bar_tinsley_catalog.gold_semantic.logistics_spend) lg\n",
+        "CROSS JOIN (SELECT MEASURE(`Forecast Accuracy`) AS accuracy FROM fe_bar_tinsley_catalog.gold_semantic.forecast_accuracy\n",
+        "            WHERE `Record Type` = 'Backtest') fa\n",
+        "CROSS JOIN (SELECT (SELECT COUNT(*) FROM fe_bar_tinsley_catalog.quarantine.dim_product) + (SELECT COUNT(*) FROM fe_bar_tinsley_catalog.quarantine.dim_customer) + (SELECT COUNT(*) FROM fe_bar_tinsley_catalog.quarantine.fct_order_line) + (SELECT COUNT(*) FROM fe_bar_tinsley_catalog.quarantine.fct_shipment) + (SELECT COUNT(*) FROM fe_bar_tinsley_catalog.quarantine.fct_inventory_daily) + (SELECT COUNT(*) FROM fe_bar_tinsley_catalog.quarantine.fct_purchase_order) + (SELECT COUNT(*) FROM fe_bar_tinsley_catalog.quarantine.fct_po_receipt) + (SELECT COUNT(*) FROM fe_bar_tinsley_catalog.quarantine.dim_transfer_lane) + (SELECT COUNT(*) FROM fe_bar_tinsley_catalog.quarantine.dim_tariff) + (SELECT COUNT(*) FROM fe_bar_tinsley_catalog.quarantine.fct_stock_transfer) AS quarantined) q\n"
+      ]
+    },
+    {
+      "name": "supplier",
+      "displayName": "Supplier scorecard",
+      "queryLines": [
+        "SELECT Supplier AS supplier, MEASURE(`Supplier OTIF Rate`) AS otif, MEASURE(`Avg Lead Time Days`) AS lead_time,\n",
+        "       MEASURE(`Lead Time Variance vs Quoted Days`) AS lt_vs_quoted, MEASURE(`Open PO Value GBP`) AS open_po_value\n",
+        "FROM fe_bar_tinsley_catalog.gold_semantic.supplier_performance GROUP BY ALL\n"
+      ]
+    },
+    {
+      "name": "logistics_lane",
+      "displayName": "Logistics cost by lane",
+      "queryLines": [
+        "SELECT Lane AS lane, MEASURE(`Total Logistics Cost GBP`) AS logistics_cost, MEASURE(`Duty Paid GBP`) AS duty_paid,\n",
+        "       MEASURE(`Logistics Cost Per Unit GBP`) AS cost_per_unit\n",
+        "FROM fe_bar_tinsley_catalog.gold_semantic.logistics_spend GROUP BY ALL\n"
+      ]
+    },
+    {
+      "name": "tariff_scenarios",
+      "displayName": "Net duty into Memphis by tariff scenario (sea, Warhammer 40,000)",
+      "queryLines": [
+        "SELECT `Tariff Scenario` AS scenario, MEASURE(`Effective Net Duty Rate`) AS net_duty_rate,\n",
+        "       MEASURE(`Avg Net Duty Per Unit GBP`) AS net_duty_per_unit\n",
+        "FROM fe_bar_tinsley_catalog.gold_semantic.stock_move_costs\n",
+        "WHERE `Destination DC` = 'Memphis Distribution Centre' AND `Origin DC` = 'Nottingham Distribution Centre'\n",
+        "  AND Mode = 'Sea' AND `Game System` = 'Warhammer 40,000'\n",
+        "GROUP BY ALL\n"
+      ]
+    },
+    {
+      "name": "quarantine",
+      "displayName": "Quarantined records by feed",
+      "queryLines": [
+        "SELECT 'dim_product' AS feed, COUNT(*) AS quarantined_rows FROM fe_bar_tinsley_catalog.quarantine.dim_product UNION ALL SELECT 'dim_customer' AS feed, COUNT(*) AS quarantined_rows FROM fe_bar_tinsley_catalog.quarantine.dim_customer UNION ALL SELECT 'fct_order_line' AS feed, COUNT(*) AS quarantined_rows FROM fe_bar_tinsley_catalog.quarantine.fct_order_line UNION ALL SELECT 'fct_shipment' AS feed, COUNT(*) AS quarantined_rows FROM fe_bar_tinsley_catalog.quarantine.fct_shipment UNION ALL SELECT 'fct_inventory_daily' AS feed, COUNT(*) AS quarantined_rows FROM fe_bar_tinsley_catalog.quarantine.fct_inventory_daily UNION ALL SELECT 'fct_purchase_order' AS feed, COUNT(*) AS quarantined_rows FROM fe_bar_tinsley_catalog.quarantine.fct_purchase_order UNION ALL SELECT 'fct_po_receipt' AS feed, COUNT(*) AS quarantined_rows FROM fe_bar_tinsley_catalog.quarantine.fct_po_receipt UNION ALL SELECT 'dim_transfer_lane' AS feed, COUNT(*) AS quarantined_rows FROM fe_bar_tinsley_catalog.quarantine.dim_transfer_lane UNION ALL SELECT 'dim_tariff' AS feed, COUNT(*) AS quarantined_rows FROM fe_bar_tinsley_catalog.quarantine.dim_tariff UNION ALL SELECT 'fct_stock_transfer' AS feed, COUNT(*) AS quarantined_rows FROM fe_bar_tinsley_catalog.quarantine.fct_stock_transfer\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Network overview",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Games Workshop distribution: supply chain overview",
+                "Synthetic data. KPIs from `gold_semantic` metric views: sales over the last 12 months, stock and risk at the latest snapshot. Risk = chance of stocking out within lead time if no further order is placed."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "k_sales",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi_sales",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "net_sales",
+                      "expression": "`net_sales`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "net_sales",
+                  "displayName": "Net sales (12m)",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "GBP",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Net sales (12m)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_gm",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi_sales",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "gm_pct",
+                      "expression": "`gm_pct`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "gm_pct",
+                  "displayName": "Gross margin",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Gross margin"
+              }
+            }
+          },
+          "position": {
+            "x": 1,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_fill",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi_sales",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "fill_rate",
+                      "expression": "`fill_rate`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "fill_rate",
+                  "displayName": "Unit fill rate",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Unit fill rate"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_otif",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi_sales",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "otif",
+                      "expression": "`otif`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "otif",
+                  "displayName": "OTIF",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "OTIF"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_lost",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi_sales",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "lost_sales",
+                      "expression": "`lost_sales`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "lost_sales",
+                  "displayName": "Lost sales (12m)",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "GBP",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Lost sales (12m)"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_wos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi_stock",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "wos",
+                      "expression": "`wos`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "wos",
+                  "displayName": "Weeks of supply",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Weeks of supply"
+              }
+            }
+          },
+          "position": {
+            "x": 5,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "c_sales_wk",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "weekly_by_dc",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "week",
+                      "expression": "`week`"
+                    },
+                    {
+                      "name": "net_sales",
+                      "expression": "`net_sales`"
+                    },
+                    {
+                      "name": "dc",
+                      "expression": "`dc`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "week",
+                  "displayName": "Week",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "net_sales",
+                  "displayName": "Net sales",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "GBP",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "dc",
+                  "displayName": "DC",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Memphis",
+                        "color": "#2a78d6"
+                      },
+                      {
+                        "value": "Nottingham",
+                        "color": "#eb6834"
+                      },
+                      {
+                        "value": "Rotterdam",
+                        "color": "#1baf7a"
+                      },
+                      {
+                        "value": "Sydney",
+                        "color": "#eda100"
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Weekly net sales by DC"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "c_fill_wk",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "weekly_by_dc",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "week",
+                      "expression": "`week`"
+                    },
+                    {
+                      "name": "fill_rate",
+                      "expression": "`fill_rate`"
+                    },
+                    {
+                      "name": "dc",
+                      "expression": "`dc`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "week",
+                  "displayName": "Week",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "fill_rate",
+                  "displayName": "Fill rate",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "dc",
+                  "displayName": "DC",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Memphis",
+                        "color": "#2a78d6"
+                      },
+                      {
+                        "value": "Nottingham",
+                        "color": "#eb6834"
+                      },
+                      {
+                        "value": "Rotterdam",
+                        "color": "#1baf7a"
+                      },
+                      {
+                        "value": "Sydney",
+                        "color": "#eda100"
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Weekly unit fill rate by DC"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 5,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "c_gs_sales",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "by_game_system",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "net_sales",
+                      "expression": "`net_sales`"
+                    },
+                    {
+                      "name": "game_system",
+                      "expression": "`game_system`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "net_sales",
+                  "displayName": "Net sales",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "GBP",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "game_system",
+                  "displayName": "Game system",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Net sales by game system (12m)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 2,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "c_gs_gm",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "by_game_system",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "gm_pct",
+                      "expression": "`gm_pct`"
+                    },
+                    {
+                      "name": "game_system",
+                      "expression": "`game_system`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "gm_pct",
+                  "displayName": "Gross margin",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "game_system",
+                  "displayName": "Game system",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Gross margin by game system (12m)"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 11,
+            "width": 2,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "c_gs_lost",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "by_game_system",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "lost_sales",
+                      "expression": "`lost_sales`"
+                    },
+                    {
+                      "name": "game_system",
+                      "expression": "`game_system`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "lost_sales",
+                  "displayName": "Lost sales",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "GBP",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "game_system",
+                  "displayName": "Game system",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Lost sales by game system (12m)"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 11,
+            "width": 2,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "c_wos_dc",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "stock_by_dc",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "dc",
+                      "expression": "`dc`"
+                    },
+                    {
+                      "name": "wos",
+                      "expression": "`wos`"
+                    },
+                    {
+                      "name": "dc",
+                      "expression": "`dc`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "dc",
+                  "displayName": "DC",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "wos",
+                  "displayName": "Weeks of supply",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "dc",
+                  "displayName": "DC",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Memphis",
+                        "color": "#2a78d6"
+                      },
+                      {
+                        "value": "Nottingham",
+                        "color": "#eb6834"
+                      },
+                      {
+                        "value": "Rotterdam",
+                        "color": "#1baf7a"
+                      },
+                      {
+                        "value": "Sydney",
+                        "color": "#eda100"
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Weeks of supply by DC (latest)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 17,
+            "width": 2,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "c_risk_dc",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "risk_by_dc",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "dc",
+                      "expression": "`dc`"
+                    },
+                    {
+                      "name": "exp_lost_sales",
+                      "expression": "`exp_lost_sales`"
+                    },
+                    {
+                      "name": "dc",
+                      "expression": "`dc`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "dc",
+                  "displayName": "DC",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "exp_lost_sales",
+                  "displayName": "Expected lost sales",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "GBP",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "dc",
+                  "displayName": "DC",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Memphis",
+                        "color": "#2a78d6"
+                      },
+                      {
+                        "value": "Nottingham",
+                        "color": "#eb6834"
+                      },
+                      {
+                        "value": "Rotterdam",
+                        "color": "#1baf7a"
+                      },
+                      {
+                        "value": "Sydney",
+                        "color": "#eda100"
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Expected lost sales at risk by DC",
+                "showDescription": true,
+                "description": "If no further order is placed now"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 17,
+            "width": 2,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "c_excess_dc",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "stock_by_dc",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "dc",
+                      "expression": "`dc`"
+                    },
+                    {
+                      "name": "excess_value",
+                      "expression": "`excess_value`"
+                    },
+                    {
+                      "name": "dc",
+                      "expression": "`dc`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "dc",
+                  "displayName": "DC",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "excess_value",
+                  "displayName": "Excess value",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "GBP",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "dc",
+                  "displayName": "DC",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Memphis",
+                        "color": "#2a78d6"
+                      },
+                      {
+                        "value": "Nottingham",
+                        "color": "#eb6834"
+                      },
+                      {
+                        "value": "Rotterdam",
+                        "color": "#1baf7a"
+                      },
+                      {
+                        "value": "Sydney",
+                        "color": "#eda100"
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Excess stock value by DC (>17 wks cover)"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 17,
+            "width": 2,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "k_risk",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi_stock",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "exp_lost_sales",
+                      "expression": "`exp_lost_sales`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "exp_lost_sales",
+                  "displayName": "Expected lost sales at risk",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "GBP",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Expected lost sales at risk"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 23,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_hi",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi_stock",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "high_risk_lines",
+                      "expression": "`high_risk_lines`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "high_risk_lines",
+                  "displayName": "SKU x DC lines at high risk",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "SKU x DC lines at high risk"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 26,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_inv",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi_stock",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "on_hand_value",
+                      "expression": "`on_hand_value`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "on_hand_value",
+                  "displayName": "Inventory value (cost)",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "GBP",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Inventory value (cost)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 29,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "t_risk",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "risk_top",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "dc",
+                      "expression": "`dc`"
+                    },
+                    {
+                      "name": "sku",
+                      "expression": "`sku`"
+                    },
+                    {
+                      "name": "product",
+                      "expression": "`product`"
+                    },
+                    {
+                      "name": "faction",
+                      "expression": "`faction`"
+                    },
+                    {
+                      "name": "priority",
+                      "expression": "`priority`"
+                    },
+                    {
+                      "name": "stockout_probability",
+                      "expression": "`stockout_probability`"
+                    },
+                    {
+                      "name": "expected_lost_sales",
+                      "expression": "`expected_lost_sales`"
+                    },
+                    {
+                      "name": "forward_wos",
+                      "expression": "`forward_wos`"
+                    },
+                    {
+                      "name": "recommended_order_value",
+                      "expression": "`recommended_order_value`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "dc",
+                    "displayName": "DC",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 0,
+                    "alignContent": "left"
+                  },
+                  {
+                    "fieldName": "sku",
+                    "displayName": "SKU",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 1,
+                    "alignContent": "left"
+                  },
+                  {
+                    "fieldName": "product",
+                    "displayName": "Product",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 2,
+                    "alignContent": "left"
+                  },
+                  {
+                    "fieldName": "faction",
+                    "displayName": "Faction",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 3,
+                    "alignContent": "left"
+                  },
+                  {
+                    "fieldName": "priority",
+                    "displayName": "Priority",
+                    "type": "string",
+                    "displayAs": "string",
+                    "visible": true,
+                    "order": 4,
+                    "alignContent": "left"
+                  },
+                  {
+                    "fieldName": "stockout_probability",
+                    "displayName": "Stockout probability",
+                    "type": "float",
+                    "displayAs": "number",
+                    "numberFormat": "0.0%",
+                    "visible": true,
+                    "order": 5,
+                    "alignContent": "right"
+                  },
+                  {
+                    "fieldName": "expected_lost_sales",
+                    "displayName": "Expected lost sales \u00a3",
+                    "type": "float",
+                    "displayAs": "number",
+                    "numberFormat": "\u00a3#,##0",
+                    "visible": true,
+                    "order": 6,
+                    "alignContent": "right"
+                  },
+                  {
+                    "fieldName": "forward_wos",
+                    "displayName": "Forward WOS",
+                    "type": "float",
+                    "displayAs": "number",
+                    "numberFormat": "0.0",
+                    "visible": true,
+                    "order": 7,
+                    "alignContent": "right"
+                  },
+                  {
+                    "fieldName": "recommended_order_value",
+                    "displayName": "Recommended order \u00a3",
+                    "type": "float",
+                    "displayAs": "number",
+                    "numberFormat": "\u00a3#,##0",
+                    "visible": true,
+                    "order": 8,
+                    "alignContent": "right"
+                  }
+                ]
+              },
+              "invisibleColumns": [],
+              "allowHTMLByDefault": false,
+              "itemsPerPage": 25,
+              "condensed": true,
+              "withRowNumber": false,
+              "frame": {
+                "showTitle": true,
+                "title": "Top 25 stockout risks (SKU x DC)"
+              }
+            }
+          },
+          "position": {
+            "x": 1,
+            "y": 23,
+            "width": 5,
+            "height": 9
+          }
+        }
+      ]
+    },
+    {
+      "name": "supply",
+      "displayName": "Supply, logistics & data quality",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "title2",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Supply, logistics and data quality",
+                "Supplier delivery, forecast accuracy, inter-DC transfer costs and tariff scenarios (simulated, illustrative rates), and records held in the quarantine schema."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "k_sotif",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi_supply",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "otif",
+                      "expression": "`otif`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "otif",
+                  "displayName": "Supplier OTIF",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Supplier OTIF"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_lt",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi_supply",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "lt_vs_quoted",
+                      "expression": "`lt_vs_quoted`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "lt_vs_quoted",
+                  "displayName": "Lead time vs quoted (days)",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Lead time vs quoted (days)"
+              }
+            }
+          },
+          "position": {
+            "x": 1,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_acc",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi_supply",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "accuracy",
+                      "expression": "`accuracy`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "accuracy",
+                  "displayName": "Forecast accuracy (SKU x DC daily)",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Forecast accuracy (SKU x DC daily)"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_log",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi_supply",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "logistics_cost",
+                      "expression": "`logistics_cost`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "logistics_cost",
+                  "displayName": "Transfer cost (2 yrs)",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "GBP",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Transfer cost (2 yrs)"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_duty",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi_supply",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "duty_paid",
+                      "expression": "`duty_paid`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "duty_paid",
+                  "displayName": "Duty paid on transfers",
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "GBP",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Duty paid on transfers"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "k_q",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi_supply",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "quarantined",
+                      "expression": "`quarantined`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "quarantined",
+                  "displayName": "Quarantined records",
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Quarantined records"
+              }
+            }
+          },
+          "position": {
+            "x": 5,
+            "y": 2,
+            "width": 1,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "c_fc",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "forecast_weekly",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "week",
+                      "expression": "`week`"
+                    },
+                    {
+                      "name": "units",
+                      "expression": "`units`"
+                    },
+                    {
+                      "name": "series",
+                      "expression": "`series`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "week",
+                  "displayName": "Week",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "units",
+                  "displayName": "Units",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "series",
+                  "displayName": "Series",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "Actual",
+                        "color": "#2a78d6"
+                      },
+                      {
+                        "value": "Forecast",
+                        "color": "#eb6834"
+                      }
+                    ]
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Actual vs forecast units per week (backtest)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "c_sup",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "supplier",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "otif",
+                      "expression": "`otif`"
+                    },
+                    {
+                      "name": "supplier",
+                      "expression": "`supplier`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "otif",
+                  "displayName": "OTIF",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "supplier",
+                  "displayName": "Supplier",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Supplier OTIF receipt rate"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 5,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "c_lane",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "logistics_lane",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "logistics_cost",
+                      "expression": "`logistics_cost`"
+                    },
+                    {
+                      "name": "lane",
+                      "expression": "`lane`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "logistics_cost",
+                  "displayName": "Total logistics cost",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "GBP",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "lane",
+                  "displayName": "Lane",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Transfer cost by lane (2 yrs)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "c_tariff",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "tariff_scenarios",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "scenario",
+                      "expression": "`scenario`"
+                    },
+                    {
+                      "name": "net_duty_per_unit",
+                      "expression": "`net_duty_per_unit`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "scenario",
+                  "displayName": "Scenario",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "net_duty_per_unit",
+                  "displayName": "Net duty per unit",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-currency",
+                    "currencyCode": "GBP",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Net duty per unit into Memphis by tariff scenario",
+                "showDescription": true,
+                "description": "Nottingham to Memphis by sea, Warhammer 40,000"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 11,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "c_q",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "quarantine",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "name": "quarantined_rows",
+                      "expression": "`quarantined_rows`"
+                    },
+                    {
+                      "name": "feed",
+                      "expression": "`feed`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "quarantined_rows",
+                  "displayName": "Records",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "format": {
+                    "type": "number-plain",
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "feed",
+                  "displayName": "Feed",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Quarantined records by feed"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 18,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ]
+    }
+  ]
+}
