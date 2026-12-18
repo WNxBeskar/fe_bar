@@ -16,6 +16,7 @@ Unity Catalog, and anyone can ask questions in plain English through Genie.
 Databricks notebook, [`notebooks/architecture_and_docs.py`](notebooks/architecture_and_docs.py), with live checks, and
 the `gw_docs_live_checks` job runs it.
 **Run evidence is in [`evidence/`](evidence/)**. See [`evidence/README.md`](evidence/README.md) for what each file proves.
+**Build session (Claude Code) ID:** `ae3f25aa-bd84-4934-a915-fdc842ec9c06`. The full transcript is in [`evidence/transcript/`](evidence/transcript/README.md).
 **Business deck:** [`deck/fe_bar_deck.pdf`](deck/fe_bar_deck.pdf) (also as [Markdown](deck/fe_bar_deck.md)). The presentation pack, with speaker notes, demo script and Q&A, is in [`deck/`](deck/README.md).
 
 ## End-to-end journey
