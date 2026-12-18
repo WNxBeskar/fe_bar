@@ -1,0 +1,16 @@
+resources:
+  apps:
+    gw_app:
+      name: gw-reorder-planner
+      description: Games Workshop distribution reorder planner (Streamlit)
+      source_code_path: ../app
+      resources:
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE
+        - name: lakebase
+          database:
+            instance_name: ${resources.database_instances.gw_lakebase.name}
+            database_name: gw_ops
+            permission: CAN_CONNECT_AND_CREATE
