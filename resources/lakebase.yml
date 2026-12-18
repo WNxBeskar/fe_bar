@@ -48,3 +48,24 @@ resources:
             dependencies:
               - psycopg[binary]>=3.2
               - databricks-sdk>=0.65
+
+  # --- Lakebase Autoscaling (scale to zero after 5 min idle; replaces the provisioned instance above) ---
+  postgres_projects:
+    gw_supply:
+      project_id: gw-supply
+      display_name: GW supply chain (POC)
+      pg_version: 17
+      default_endpoint_settings:
+        autoscaling_limit_min_cu: 0.5
+        autoscaling_limit_max_cu: 2
+        suspend_timeout_duration: 300s
+      custom_tags:
+        - key: purpose
+          value: fe-bar-poc
+
+  postgres_databases:
+    gw_ops:
+      parent: projects/gw-supply/branches/production
+      database_id: gw-ops
+      postgres_database: gw_ops
+      role: projects/gw-supply/branches/production/roles/clayton-tinsley  # project owner's role
