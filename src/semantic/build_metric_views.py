@@ -865,6 +865,7 @@ SMOKE_TESTS = {
                c.Mode, ROUND(c.transit_days) AS transit_days,
                ROUND(c.fixed_cost + GREATEST(FLOOR(e.syd_on_hand - 8 * e.syd_burn), 0) * c.var_cost_unit) AS move_cost_gbp
         FROM excess e JOIN need n USING (SKU) JOIN cost c USING (SKU)
+        WHERE GREATEST(FLOOR(e.syd_on_hand - 8 * e.syd_burn), 0) > 0
         ORDER BY not_exp_lost_sales_gbp DESC, move_cost_gbp""",
 }
 
