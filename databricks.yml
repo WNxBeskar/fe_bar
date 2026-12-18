@@ -39,6 +39,14 @@ resources:
       catalog_name: ${var.catalog}
       name: gold
       comment: Business-ready aggregates, forecasts and reorder recommendations
+    serving:
+      catalog_name: ${var.catalog}
+      name: serving
+      comment: Delta tables shaped for operational serving; synced into Lakebase (Postgres schema lakebase)
+    lakebase:
+      catalog_name: ${var.catalog}
+      name: lakebase
+      comment: Lakebase synced tables (online views of the serving tables in Postgres gw_ops.lakebase)
     quarantine:
       catalog_name: ${var.catalog}
       name: quarantine
