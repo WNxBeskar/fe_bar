@@ -70,12 +70,6 @@
 # MAGIC %md-sandbox
 # MAGIC ## Components and data flow
 # MAGIC
-# MAGIC <script type="module">
-# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-# MAGIC mermaid.initialize({ startOnLoad: false });
-# MAGIC await mermaid.run();
-# MAGIC </script>
-# MAGIC
 # MAGIC <pre class="mermaid">
 # MAGIC flowchart LR
 # MAGIC   subgraph ingest[1 Ingest - Lakeflow]
@@ -124,17 +118,17 @@
 # MAGIC | Operational serving | Lakebase Autoscaling (scale to zero), synced tables | `docs/lakebase.md` |
 # MAGIC | Natural language | Genie space (bundle-managed), assistant on Claude via model serving | `docs/hub.md` |
 # MAGIC | Business apps | Databricks Apps (Streamlit reorder planner, FastAPI supply chain hub), AI/BI dashboard | `docs/hub.md` |
-
-# COMMAND ----------
-
-# MAGIC %md-sandbox
-# MAGIC ## What the bundle deploys
 # MAGIC
 # MAGIC <script type="module">
 # MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
 # MAGIC mermaid.initialize({ startOnLoad: false });
 # MAGIC await mermaid.run();
 # MAGIC </script>
+
+# COMMAND ----------
+
+# MAGIC %md-sandbox
+# MAGIC ## What the bundle deploys
 # MAGIC
 # MAGIC <pre class="mermaid">
 # MAGIC flowchart TB
@@ -147,17 +141,17 @@
 # MAGIC   B --> A1[app gw-reorder-planner<br/>resources: warehouse, postgres, genie]
 # MAGIC   B --> A2[app gw-supply-hub<br/>resources: postgres, serving endpoint, genie]
 # MAGIC </pre>
-
-# COMMAND ----------
-
-# MAGIC %md-sandbox
-# MAGIC ## Identity and access
 # MAGIC
 # MAGIC <script type="module">
 # MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
 # MAGIC mermaid.initialize({ startOnLoad: false });
 # MAGIC await mermaid.run();
 # MAGIC </script>
+
+# COMMAND ----------
+
+# MAGIC %md-sandbox
+# MAGIC ## Identity and access
 # MAGIC
 # MAGIC <pre class="mermaid">
 # MAGIC flowchart LR
@@ -171,6 +165,12 @@
 # MAGIC
 # MAGIC Each app connects as its **own service principal**. The signed-in user's identity is recorded on every write and audit
 # MAGIC row; it isn't used to authorise data access. See `docs/governance.md`.
+# MAGIC
+# MAGIC <script type="module">
+# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+# MAGIC mermaid.initialize({ startOnLoad: false });
+# MAGIC await mermaid.run();
+# MAGIC </script>
 
 # COMMAND ----------
 
@@ -180,12 +180,6 @@
 # MAGIC One **Lakeflow Spark Declarative Pipeline** (`resources/medallion.pipeline.yml`, serverless, triggered) builds bronze,
 # MAGIC silver, gold and quarantine from files landed in the UC Volume `/Volumes/<catalog>/bronze/raw_landing/<entity>/`.
 # MAGIC The source is `src/pipeline/{bronze,silver,gold}.py`.
-# MAGIC
-# MAGIC <script type="module">
-# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-# MAGIC mermaid.initialize({ startOnLoad: false });
-# MAGIC await mermaid.run();
-# MAGIC </script>
 # MAGIC
 # MAGIC <pre class="mermaid">
 # MAGIC flowchart LR
@@ -210,6 +204,12 @@
 # MAGIC   S --> G
 # MAGIC   style quarantine stroke:#d03b3b
 # MAGIC </pre>
+# MAGIC
+# MAGIC <script type="module">
+# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+# MAGIC mermaid.initialize({ startOnLoad: false });
+# MAGIC await mermaid.run();
+# MAGIC </script>
 
 # COMMAND ----------
 
@@ -234,12 +234,6 @@
 # MAGIC ## Silver and the quarantine pattern (`src/pipeline/silver.py`)
 # MAGIC
 # MAGIC `quarantined_table()` builds three objects per entity:
-# MAGIC
-# MAGIC <script type="module">
-# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-# MAGIC mermaid.initialize({ startOnLoad: false });
-# MAGIC await mermaid.run();
-# MAGIC </script>
 # MAGIC
 # MAGIC <pre class="mermaid">
 # MAGIC flowchart LR
@@ -275,6 +269,12 @@
 # MAGIC
 # MAGIC Injected versus caught counts reconcile one for one in `evidence/sql/dq_quarantine_by_rule.csv`, against the
 # MAGIC generator logs in `evidence/01_generate_*.log`.
+# MAGIC
+# MAGIC <script type="module">
+# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+# MAGIC mermaid.initialize({ startOnLoad: false });
+# MAGIC await mermaid.run();
+# MAGIC </script>
 
 # COMMAND ----------
 
@@ -304,12 +304,6 @@
 # MAGIC ### Lakeflow medallion: bronze to silver to gold (and the ML job outputs)
 # MAGIC
 # MAGIC 57 table-to-table edges from `system.access.table_lineage` (last 7 days). Solid arrows: Lakeflow pipeline; dashed arrows: job tasks.
-# MAGIC
-# MAGIC <script type="module">
-# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-# MAGIC mermaid.initialize({ startOnLoad: false });
-# MAGIC await mermaid.run();
-# MAGIC </script>
 # MAGIC
 # MAGIC <pre class="mermaid">
 # MAGIC %% Lakeflow medallion: bronze to silver to gold (and the ML job outputs)
@@ -577,6 +571,12 @@
 # MAGIC </pre>
 # MAGIC
 # MAGIC <!-- lineage:end -->
+# MAGIC
+# MAGIC <script type="module">
+# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+# MAGIC mermaid.initialize({ startOnLoad: false });
+# MAGIC await mermaid.run();
+# MAGIC </script>
 
 # COMMAND ----------
 
@@ -593,12 +593,6 @@
 # MAGIC
 # MAGIC `resources/forecast.job.yml`. The schedule is 05:00 Europe/London, **paused** for the POC. The `retrain` parameter
 # MAGIC (default `"true"`) selects weekly retraining or daily scoring with the existing `@champion` model.
-# MAGIC
-# MAGIC <script type="module">
-# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-# MAGIC mermaid.initialize({ startOnLoad: false });
-# MAGIC await mermaid.run();
-# MAGIC </script>
 # MAGIC
 # MAGIC <pre class="mermaid">
 # MAGIC flowchart LR
@@ -634,17 +628,17 @@
 # MAGIC | build_semantic_layer | `src/semantic/build_metric_views.py` | `gold_semantic.*` views and metric views, plus smoke queries |
 # MAGIC | build_serving_tables | `src/serving/build_serving_tables.py` | `serving.*` (fails if a primary key is duplicated or null) |
 # MAGIC | refresh_lakebase | `src/lakebase/refresh_synced_tables.py` | triggers the 11 synced-table pipelines, then compares Postgres with Delta |
-
-# COMMAND ----------
-
-# MAGIC %md-sandbox
-# MAGIC ## `gw_generate_mock_data`: full rebuild from scratch
 # MAGIC
 # MAGIC <script type="module">
 # MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
 # MAGIC mermaid.initialize({ startOnLoad: false });
 # MAGIC await mermaid.run();
 # MAGIC </script>
+
+# COMMAND ----------
+
+# MAGIC %md-sandbox
+# MAGIC ## `gw_generate_mock_data`: full rebuild from scratch
 # MAGIC
 # MAGIC <pre class="mermaid">
 # MAGIC flowchart LR
@@ -652,33 +646,33 @@
 # MAGIC   classDef gen stroke:#8a9199,stroke-width:2px
 # MAGIC   classDef pipe stroke:#b08d57,stroke-width:2px
 # MAGIC </pre>
+# MAGIC
+# MAGIC <script type="module">
+# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+# MAGIC mermaid.initialize({ startOnLoad: false });
+# MAGIC await mermaid.run();
+# MAGIC </script>
 
 # COMMAND ----------
 
 # MAGIC %md-sandbox
 # MAGIC ## `gw_generate_logistics_data`: add or refresh the logistics feeds only
 # MAGIC
+# MAGIC <pre class="mermaid">
+# MAGIC flowchart LR
+# MAGIC   L[generate_logistics] --> R[refresh_medallion<br/>incremental]
+# MAGIC </pre>
+# MAGIC
 # MAGIC <script type="module">
 # MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
 # MAGIC mermaid.initialize({ startOnLoad: false });
 # MAGIC await mermaid.run();
 # MAGIC </script>
-# MAGIC
-# MAGIC <pre class="mermaid">
-# MAGIC flowchart LR
-# MAGIC   L[generate_logistics] --> R[refresh_medallion<br/>incremental]
-# MAGIC </pre>
 
 # COMMAND ----------
 
 # MAGIC %md-sandbox
 # MAGIC ## `gw_lakebase_setup`: app access setup
-# MAGIC
-# MAGIC <script type="module">
-# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-# MAGIC mermaid.initialize({ startOnLoad: false });
-# MAGIC await mermaid.run();
-# MAGIC </script>
 # MAGIC
 # MAGIC <pre class="mermaid">
 # MAGIC flowchart LR
@@ -689,6 +683,12 @@
 # MAGIC The two tasks are independent and run in parallel. Run this job after the first deploy, and again whenever an app's
 # MAGIC service principal changes. Schema-level UC grants are declared on the bundle's schemas, so `bundle deploy`
 # MAGIC applies them.
+# MAGIC
+# MAGIC <script type="module">
+# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+# MAGIC mermaid.initialize({ startOnLoad: false });
+# MAGIC await mermaid.run();
+# MAGIC </script>
 
 # COMMAND ----------
 
@@ -712,12 +712,6 @@
 # MAGIC %md-sandbox
 # MAGIC ## Run order
 # MAGIC
-# MAGIC <script type="module">
-# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-# MAGIC mermaid.initialize({ startOnLoad: false });
-# MAGIC await mermaid.run();
-# MAGIC </script>
-# MAGIC
 # MAGIC <pre class="mermaid">
 # MAGIC sequenceDiagram
 # MAGIC   autonumber
@@ -737,6 +731,12 @@
 # MAGIC
 # MAGIC On a first deploy into an empty workspace, the synced tables fail until `serving.*` exists. Run the jobs, then
 # MAGIC `bundle deploy` again (see `docs/operations.md`).
+# MAGIC
+# MAGIC <script type="module">
+# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+# MAGIC mermaid.initialize({ startOnLoad: false });
+# MAGIC await mermaid.run();
+# MAGIC </script>
 
 # COMMAND ----------
 
@@ -750,12 +750,6 @@
 # MAGIC
 # MAGIC Built by the `build_semantic_layer` task (`src/semantic/build_metric_views.py`, metric view YAML spec 1.1). Every KPI
 # MAGIC is defined once and used by Genie, the AI/BI dashboard and SQL users with `MEASURE()`.
-# MAGIC
-# MAGIC <script type="module">
-# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-# MAGIC mermaid.initialize({ startOnLoad: false });
-# MAGIC await mermaid.run();
-# MAGIC </script>
 # MAGIC
 # MAGIC <pre class="mermaid">
 # MAGIC flowchart LR
@@ -791,6 +785,12 @@
 # MAGIC Stockout probability uses a normal model of lead-time demand: `sigma = sqrt(LT * sd_d^2 + d^2 * sd_LT^2)`, with Phi
 # MAGIC from the logistic approximation (maximum error about 1.4e-4) and the standard normal loss function for expected
 # MAGIC shortage.
+# MAGIC
+# MAGIC <script type="module">
+# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+# MAGIC mermaid.initialize({ startOnLoad: false });
+# MAGIC await mermaid.run();
+# MAGIC </script>
 
 # COMMAND ----------
 
@@ -835,12 +835,6 @@
 
 # MAGIC %md-sandbox
 # MAGIC ## Schemas in `gw_ops`
-# MAGIC
-# MAGIC <script type="module">
-# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-# MAGIC mermaid.initialize({ startOnLoad: false });
-# MAGIC await mermaid.run();
-# MAGIC </script>
 # MAGIC
 # MAGIC <pre class="mermaid">
 # MAGIC erDiagram
@@ -902,17 +896,17 @@
 # MAGIC The DDL is in `src/lakebase/setup_lakebase.py`. The CHECK constraints `mv_needs_human_approver` and
 # MAGIC `fo_needs_human_approver` reject any `Approved` / `In Transit` / `Received` row without an approver, or whose
 # MAGIC approver is the assistant.
-
-# COMMAND ----------
-
-# MAGIC %md-sandbox
-# MAGIC ## Sync: Delta to Postgres
 # MAGIC
 # MAGIC <script type="module">
 # MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
 # MAGIC mermaid.initialize({ startOnLoad: false });
 # MAGIC await mermaid.run();
 # MAGIC </script>
+
+# COMMAND ----------
+
+# MAGIC %md-sandbox
+# MAGIC ## Sync: Delta to Postgres
 # MAGIC
 # MAGIC <pre class="mermaid">
 # MAGIC flowchart LR
@@ -928,6 +922,12 @@
 # MAGIC `<catalog>.serving.<table>`, primary key from `src/serving/build_serving_tables.py`, policy `SNAPSHOT`). The daily
 # MAGIC job refreshes all of them and fails if any Postgres count differs from Delta
 # MAGIC (`evidence/04_integrated_daily_run_refresh_lakebase.log`).
+# MAGIC
+# MAGIC <script type="module">
+# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+# MAGIC mermaid.initialize({ startOnLoad: false });
+# MAGIC await mermaid.run();
+# MAGIC </script>
 
 # COMMAND ----------
 
@@ -946,12 +946,6 @@
 # MAGIC %md-sandbox
 # MAGIC ## Connecting
 # MAGIC
-# MAGIC <script type="module">
-# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-# MAGIC mermaid.initialize({ startOnLoad: false });
-# MAGIC await mermaid.run();
-# MAGIC </script>
-# MAGIC
 # MAGIC <pre class="mermaid">
 # MAGIC sequenceDiagram
 # MAGIC   participant App as App / job
@@ -968,6 +962,12 @@
 # MAGIC - **Apps** get `PGHOST`, `PGDATABASE` and `PGUSER` from their `postgres` app resource. The hub's pool
 # MAGIC   (`hub/backend/db.py`) mints a fresh token for every new connection, so token expiry never breaks a request.
 # MAGIC - **Jobs** use `src/lakebase/pg.py`.
+# MAGIC
+# MAGIC <script type="module">
+# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+# MAGIC mermaid.initialize({ startOnLoad: false });
+# MAGIC await mermaid.run();
+# MAGIC </script>
 
 # COMMAND ----------
 
@@ -984,12 +984,6 @@
 # MAGIC %md-sandbox
 # MAGIC ## Components
 # MAGIC
-# MAGIC <script type="module">
-# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-# MAGIC mermaid.initialize({ startOnLoad: false });
-# MAGIC await mermaid.run();
-# MAGIC </script>
-# MAGIC
 # MAGIC <pre class="mermaid">
 # MAGIC flowchart LR
 # MAGIC   UI[Browser SPA<br/>Executive summary, Inventory,<br/>Stock moves, Factory orders,<br/>Assistant drawer] -->|/api/*| RC[routes_core.py]
@@ -1004,17 +998,17 @@
 # MAGIC   EN -->|recompute on any hub write| HUB[(hub.*)]
 # MAGIC   SVC --> HUB
 # MAGIC </pre>
-
-# COMMAND ----------
-
-# MAGIC %md-sandbox
-# MAGIC ## Planning engine (`hub/backend/engine.py`)
 # MAGIC
 # MAGIC <script type="module">
 # MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
 # MAGIC mermaid.initialize({ startOnLoad: false });
 # MAGIC await mermaid.run();
 # MAGIC </script>
+
+# COMMAND ----------
+
+# MAGIC %md-sandbox
+# MAGIC ## Planning engine (`hub/backend/engine.py`)
 # MAGIC
 # MAGIC <pre class="mermaid">
 # MAGIC flowchart TB
@@ -1041,17 +1035,17 @@
 # MAGIC
 # MAGIC Factory-order suggestions cover the lost sales that remain. They use the SKU's supplier and lead time from
 # MAGIC `sku_dc_params`, round to case pack, and flag orders that land after the projected stockout.
-
-# COMMAND ----------
-
-# MAGIC %md-sandbox
-# MAGIC ## Human in the loop
 # MAGIC
 # MAGIC <script type="module">
 # MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
 # MAGIC mermaid.initialize({ startOnLoad: false });
 # MAGIC await mermaid.run();
 # MAGIC </script>
+
+# COMMAND ----------
+
+# MAGIC %md-sandbox
+# MAGIC ## Human in the loop
 # MAGIC
 # MAGIC <pre class="mermaid">
 # MAGIC sequenceDiagram
@@ -1085,17 +1079,17 @@
 # MAGIC   Approved / In Transit → Cancelled.
 # MAGIC - Factory orders: Proposed → Approved / Rejected; Approved → Received / Cancelled.
 # MAGIC - Approved factory orders can still be edited (units, lead time, promised date), and each edit is audited.
-
-# COMMAND ----------
-
-# MAGIC %md-sandbox
-# MAGIC ## Assistant (`hub/backend/agent.py`)
 # MAGIC
 # MAGIC <script type="module">
 # MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
 # MAGIC mermaid.initialize({ startOnLoad: false });
 # MAGIC await mermaid.run();
 # MAGIC </script>
+
+# COMMAND ----------
+
+# MAGIC %md-sandbox
+# MAGIC ## Assistant (`hub/backend/agent.py`)
 # MAGIC
 # MAGIC <pre class="mermaid">
 # MAGIC sequenceDiagram
@@ -1120,6 +1114,12 @@
 # MAGIC `propose_inventory_movement` re-checks the lost-sales rule and refuses to queue a move that fails it. The system
 # MAGIC prompt says the assistant only proposes, must never claim something was approved, and refuses approval requests.
 # MAGIC The assistant reaches Genie through the SDK (`w.genie`), using the space id from the app's `genie-space` resource.
+# MAGIC
+# MAGIC <script type="module">
+# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+# MAGIC mermaid.initialize({ startOnLoad: false });
+# MAGIC await mermaid.run();
+# MAGIC </script>
 
 # COMMAND ----------
 
@@ -1139,12 +1139,6 @@
 
 # MAGIC %md-sandbox
 # MAGIC ## Unity Catalog layout (`fe_bar_tinsley_catalog`)
-# MAGIC
-# MAGIC <script type="module">
-# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
-# MAGIC mermaid.initialize({ startOnLoad: false });
-# MAGIC await mermaid.run();
-# MAGIC </script>
 # MAGIC
 # MAGIC <pre class="mermaid">
 # MAGIC flowchart LR
@@ -1167,6 +1161,12 @@
 # MAGIC | serving | Delta sources of the Lakebase synced tables | sync pipelines |
 # MAGIC | lakebase | UC online views of the Postgres synced tables | (federated) |
 # MAGIC | ml | `demand_forecaster` model (`@champion` alias) | jobs |
+# MAGIC
+# MAGIC <script type="module">
+# MAGIC import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+# MAGIC mermaid.initialize({ startOnLoad: false });
+# MAGIC await mermaid.run();
+# MAGIC </script>
 
 # COMMAND ----------
 
