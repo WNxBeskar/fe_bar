@@ -35,10 +35,20 @@ resources:
       catalog_name: ${var.catalog}
       name: silver
       comment: Cleaned, conformed supply chain entities
+      grants:
+        - principal: ${resources.apps.gw_app.service_principal_client_id}
+          privileges: [USE_SCHEMA, SELECT]
+        - principal: ${resources.apps.gw_supply_hub.service_principal_client_id}
+          privileges: [USE_SCHEMA, SELECT]
     gold:
       catalog_name: ${var.catalog}
       name: gold
       comment: Business-ready aggregates, forecasts and reorder recommendations
+      grants:
+        - principal: ${resources.apps.gw_app.service_principal_client_id}
+          privileges: [USE_SCHEMA, SELECT]
+        - principal: ${resources.apps.gw_supply_hub.service_principal_client_id}
+          privileges: [USE_SCHEMA, SELECT]
     serving:
       catalog_name: ${var.catalog}
       name: serving
@@ -51,6 +61,15 @@ resources:
       catalog_name: ${var.catalog}
       name: quarantine
       comment: Records that failed silver data quality rules, tagged with _failed_rules; data stewards only
+    gold_semantic:
+      catalog_name: ${var.catalog}
+      name: gold_semantic
+      comment: Unity Catalog metric views and conformed dims (governed KPI definitions); built by the daily job
+      grants:
+        - principal: ${resources.apps.gw_app.service_principal_client_id}
+          privileges: [USE_SCHEMA, SELECT]
+        - principal: ${resources.apps.gw_supply_hub.service_principal_client_id}
+          privileges: [USE_SCHEMA, SELECT]
     ml:
       catalog_name: ${var.catalog}
       name: ml
