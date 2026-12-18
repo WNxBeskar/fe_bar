@@ -1,19 +1,18 @@
-"""Create (or update) the AI/BI Genie space over the gold supply chain tables.
+"""Write the Genie space definition genie/supply_chain.geniespace.json from the tables, instructions and sample
+questions below. The bundle (resources/genie.yml, genie_spaces.supply_chain) is the only thing that creates or
+updates the space; edit this file, regenerate, then `databricks bundle deploy`.
 
-Standard library only: calls the Genie management API through the Databricks CLI,
-so it runs from a laptop with just `databricks auth login` done.
+  python3 src/genie/create_genie_space.py --write [--catalog fe_bar_tinsley_catalog]
 
-  python3 src/genie/create_genie_space.py --profile fe-bar --warehouse-id <id> [--space-id <existing>]
+Ids are deterministic (derived from the content), so regenerating an unchanged definition gives an identical file.
 """
 
 import argparse
 import json
-import subprocess
 import uuid
+from pathlib import Path
 
-TITLE = "Games Workshop Supply Chain Planner"
-DESCRIPTION = ("Ask about demand, stock, service levels and reorder recommendations for Games Workshop "
-               "products across the Memphis, Nottingham, Rotterdam and Sydney distribution centres.")
+OUT = Path(__file__).resolve().parents[2] / "genie" / "supply_chain.geniespace.json"
 
 TABLES = [
     "gold.reorder_recommendations", "gold.reorder_approvals", "gold.demand_forecast", "gold.inventory_position",
@@ -52,6 +51,15 @@ DC-EUR = Rotterdam EU hub, DC-SYD = Sydney. When a user names a city or region, 
   (historical transfer actuals). Total move cost = `Avg Fixed Cost Per Move GBP` + units x
   `Avg Variable Cost Per Unit GBP`. Net duty can be negative when US duty-paid stock is re-exported (drawback).
   Logistics and tariff data are simulated, illustrative rates.
+- Supply chain hub: planners propose and approve stock moves between DCs and factory (purchase) orders in the hub
+  app. Decisions live in Lakebase and the daily job lands them into gold.hub_inventory_movements and
+  gold.hub_factory_orders (current-state snapshots, when any exist). Status flow for moves: Proposed -> Approved ->
+  In Transit -> Received (or Rejected / Cancelled); for factory orders: Proposed -> Approved -> Received.
+  "Proposals" or "pending approvals" = status 'Proposed'. source = 'Recommender' (hub engine), 'Assistant' (hub chat
+  assistant, never self-approved) or 'User'. approved_by is always a person. Move economics: est_total_cost_gbp,
+  lost_sales_avoided_gbp, lost_sales_created_gbp, net_benefit_gbp; a move is only recommended when lost sales
+  created at the origin plus the move cost are less than the lost sales avoided at the destination.
+- Open factory orders already placed: gold.inventory_position.qty_open_po and next_po_promised_date.
 - "Burn rate" = units shipped per week. "WOS" = weeks of supply = on hand / weekly burn rate.
 - Monetary values are GBP. Report units as whole numbers and rates as percentages.
 - "Last quarter" / "last month" are relative to the latest date in the data, not today's date.
@@ -73,43 +81,36 @@ SAMPLE_QUESTIONS = [
     "Expected lost sales from stockout risk by DC",
     "Cheapest way to move 20 cases of Contrast paint from Sydney to Memphis, and the tariff impact",
     "How does the US 25% tariff scenario change the cost of moving 40k stock into Memphis?",
+    "Which SKUs have open factory orders arriving after their projected stockout date?",
 ]
 
 
-def cli(profile, method, path, body=None):
-    cmd = ["databricks", "api", method, path, "--profile", profile]
-    if body is not None:
-        cmd += ["--json", json.dumps(body)]
-    out = subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
-    return json.loads(out) if out.strip() else {}
+def _id(text):
+    return uuid.uuid5(uuid.NAMESPACE_URL, text).hex
 
 
 def serialized_space(catalog):
+    questions = sorted(({"id": _id(q), "question": [q]} for q in SAMPLE_QUESTIONS), key=lambda q: q["id"])
     return {
         "version": 1,
-        "config": {"sample_questions": [{"id": uuid.uuid4().hex, "question": [q]} for q in SAMPLE_QUESTIONS]},
+        "config": {"sample_questions": questions},
         "data_sources": {"tables": [{"identifier": f"{catalog}.{t}"} for t in sorted(TABLES)]},
-        "instructions": {"text_instructions": [{"id": uuid.uuid4().hex, "content": [INSTRUCTIONS]}]},
+        "instructions": {"text_instructions": [{"id": _id(INSTRUCTIONS), "content": [INSTRUCTIONS]}]},
     }
 
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--profile", default="fe-bar")
-    p.add_argument("--warehouse-id", required=True)
+    p.add_argument("--write", action="store_true", help=f"write {OUT.relative_to(OUT.parents[1])}")
     p.add_argument("--catalog", default="fe_bar_tinsley_catalog")
-    p.add_argument("--space-id", help="update this existing space instead of creating one")
     a = p.parse_args()
-
-    body = {"title": TITLE, "description": DESCRIPTION, "warehouse_id": a.warehouse_id,
-            "serialized_space": json.dumps(serialized_space(a.catalog))}
-    if a.space_id:
-        resp = cli(a.profile, "patch", f"/api/2.0/genie/spaces/{a.space_id}", body)
+    body = json.dumps(serialized_space(a.catalog), indent=2) + "\n"
+    if a.write:
+        OUT.parent.mkdir(exist_ok=True)
+        OUT.write_text(body)
+        print(f"wrote {OUT} ({len(TABLES)} tables, {len(SAMPLE_QUESTIONS)} sample questions)")
     else:
-        resp = cli(a.profile, "post", "/api/2.0/genie/spaces", body)
-    space_id = resp.get("space_id", a.space_id)
-    print(json.dumps({"space_id": space_id, "title": resp.get("title", TITLE)}, indent=2))
-    print("Set GENIE_SPACE_ID in app/app.yaml to this value, then redeploy the app.")
+        print(body)
 
 
 if __name__ == "__main__":
