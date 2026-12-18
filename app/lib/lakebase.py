@@ -1,10 +1,10 @@
 """Lakebase (Postgres) helpers for the operational path: low-latency reads of synced reorder recommendations
-and transactional writes of planner decisions. The app's service principal logs in with a short-lived
-OAuth token minted by the SDK; PG* connection env vars are injected by the app's `database` resource."""
+and transactional writes of planner decisions. The app's service principal logs in to the Lakebase Autoscaling
+endpoint with a short-lived OAuth token minted by the SDK; PG* env vars are injected by the app's `postgres`
+resource (the endpoint scales to zero when idle, so the first query after a pause takes a few seconds)."""
 
 import os
 import time
-import uuid
 from decimal import Decimal
 
 import pandas as pd
@@ -13,14 +13,14 @@ import streamlit as st
 
 from lib.db import workspace
 
-INSTANCE = os.getenv("LAKEBASE_INSTANCE", "gw-lakebase")
+ENDPOINT = os.getenv("LAKEBASE_ENDPOINT", "projects/gw-supply/branches/production/endpoints/primary")
 TOKEN_TTL_S = 45 * 60  # credentials last 60 min; reconnect well before that
 
 
 def _conninfo() -> dict:
     w = workspace()
-    host = os.getenv("PGHOST") or w.database.get_database_instance(INSTANCE).read_write_dns
-    token = w.database.generate_database_credential(request_id=uuid.uuid4().hex, instance_names=[INSTANCE]).token
+    host = os.getenv("PGHOST") or w.postgres.get_endpoint(name=ENDPOINT).status.hosts.host
+    token = w.postgres.generate_database_credential(endpoint=ENDPOINT).token
     return dict(host=host, port=int(os.getenv("PGPORT", "5432")), dbname=os.getenv("PGDATABASE", "gw_ops"),
                 user=os.getenv("PGUSER") or w.config.client_id, password=token,
                 sslmode=os.getenv("PGSSLMODE", "require"))
