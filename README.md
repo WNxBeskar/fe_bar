@@ -12,6 +12,9 @@ Unity Catalog, and anyone can ask questions in plain English through Genie.
 > All data is synthetic, produced by `src/data_gen/generate_mock_data.py`. Games Workshop is used as an illustrative
 > brand only. It is not a customer engagement and no real company data is used.
 
+**Documentation with architecture and pipeline diagrams (Mermaid): [`docs/`](docs/README.md)**. The same content is in a
+Databricks notebook, [`notebooks/architecture_and_docs.py`](notebooks/architecture_and_docs.py), with live checks, and
+the `gw_docs_live_checks` job runs it.
 **Run evidence is in [`evidence/`](evidence/)**. See [`evidence/README.md`](evidence/README.md) for what each file proves.
 **Business deck:** [`deck/fe_bar_deck.md`](deck/fe_bar_deck.md).
 
