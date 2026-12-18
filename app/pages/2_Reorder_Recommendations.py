@@ -11,7 +11,7 @@ if msg := st.session_state.pop("flash", None):
 st.caption("Safety stock = z·√(LT·σd² + d²·σLT²) · Reorder point = d·LT + SS · Order qty = max(EOQ, order-up-to − position), "
            "rounded up to case pack. Service level by ABC class: A 98% · B 95% · C 90%.")
 
-opts = pg_query("SELECT DISTINCT category FROM planner.reorder_recommendations ORDER BY 1")
+opts = pg_query("SELECT DISTINCT category FROM lakebase.reorder_recommendations ORDER BY 1")
 f = st.columns([1.2, 1.6, 0.8, 1.4, 0.9])
 dcs = f[0].multiselect("DC", list(DC_NAMES), default=list(DC_NAMES), format_func=DC_NAMES.get)
 cats = f[1].multiselect("Category", opts.category.tolist(), placeholder="All categories")
@@ -31,7 +31,7 @@ recs = pg_query("""
            r.recommended_qty, r.case_pack, r.unit_cost_gbp,
            r.recommended_qty * r.unit_cost_gbp AS order_value_gbp,
            coalesce(d.decision, 'Pending') AS status, d.approved_qty AS decided_qty, d.planner AS decided_by
-    FROM planner.reorder_recommendations r
+    FROM lakebase.reorder_recommendations r
     LEFT JOIN last_decision d USING (recommendation_id)
     ORDER BY CASE r.priority WHEN 'Critical' THEN 1 WHEN 'High' THEN 2 WHEN 'Medium' THEN 3 ELSE 4 END,
              r.projected_stockout_date NULLS LAST, order_value_gbp DESC""")
