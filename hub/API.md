@@ -61,12 +61,12 @@ The **acting user** comes from the `X-Forwarded-Email` header that Databricks Ap
 | `POST /api/movements/evaluate` | body `{sku, origin_dc_id, dest_dc_id, mode, units, ship_date?, scenario?}` returns the same economics as a recommendation (no write) |
 | `GET /api/movements?status=` | list `hub.inventory_movements` |
 | `POST /api/movements` | create `Proposed`; body as evaluate plus `{source: "User"\|"Recommender", notes?}`. The server computes costs and benefit |
-| `PATCH /api/movements/{id}` | edit units / mode / ship date / notes while `Proposed` (recomputes economics); or set status `In Transit` / `Received` / `Cancelled` |
+| `PATCH /api/movements/{id}` | edit units / mode / ship date / scenario while `Proposed` (recomputes economics); `notes` at any status; or set status `In Transit` / `Received` / `Cancelled` (Approved -> In Transit -> Received; Approved or In Transit -> Cancelled) |
 | `POST /api/movements/{id}/approve` and `/reject` | human only (below) |
 | `DELETE /api/movements/{id}` | only while `Proposed` |
 | `GET /api/factory-orders?status=` | list `hub.factory_orders` |
 | `POST /api/factory-orders` | body `{sku, dc_id, supplier_id?, units, lead_time_days?, order_date?, notes?, source}`. Supplier, lead time and unit cost default from `lakebase.sku_dc_params` / `products`; `promised_date = order_date + lead_time_days` |
-| `PATCH /api/factory-orders/{id}` | edit units / lead time / promised date / notes; status `Received` / `Cancelled` |
+| `PATCH /api/factory-orders/{id}` | edit units / lead time / promised date / order date / supplier / notes while `Proposed` or `Approved` (audited; approved edits move the projection); status `Received` / `Cancelled` (from Approved) |
 | `POST /api/factory-orders/{id}/approve` and `/reject`; `DELETE /api/factory-orders/{id}` | as movements |
 | `GET /api/audit?entity=&entity_id=` | audit trail |
 | `POST /api/chat` | body `{messages:[{role, content}]}` returns `{reply, proposals:[{kind:"movement"\|"factory_order", id, summary}], genie:[{question, sql, columns, rows}]}` |
@@ -78,7 +78,13 @@ The **acting user** comes from the `X-Forwarded-Email` header that Databricks Ap
   `proposed_by = 'assistant (for <user>)'`. There is no approve tool.
 - The database also rejects an approved row whose approver is empty or the assistant (see `setup_lakebase.py`).
 
-Errors: `{detail}` with HTTP 400 for validation and 409 for invalid state transitions.
+Errors: `{detail}` with HTTP 400 for validation, 404 for an unknown id or SKU, and 409 for invalid state transitions or
+an approval blocked by the rule.
+
+Movement and order responses from create and approve include `evaluation` (the movement economics, with `meets_rule`) or
+`impact` (an order's lost sales avoided). Recommendations are evaluated independently against the committed state:
+several may draw on the same donor stock, so after one is approved the rest are recomputed. Only `Proposed` rows can
+be deleted; `Rejected` and `Cancelled` rows stay as history and don't affect projections.
 
 ### `GET /api/executive`
 ```json
