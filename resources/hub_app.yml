@@ -1,0 +1,21 @@
+resources:
+  apps:
+    gw_supply_hub:
+      name: gw-supply-hub
+      description: Supply chain management hub - inventory, stock moves, factory orders, executive summary, assistant
+      source_code_path: ../hub
+      resources:
+        - name: lakebase
+          postgres:
+            branch: projects/gw-supply/branches/production
+            database: projects/gw-supply/branches/production/databases/${resources.postgres_databases.gw_ops.database_id}
+            permission: CAN_CONNECT_AND_CREATE
+        - name: llm
+          serving_endpoint:
+            name: databricks-claude-sonnet-5-5
+            permission: CAN_QUERY
+        - name: genie-space
+          genie_space:
+            name: GW supply chain planner
+            space_id: ${resources.genie_spaces.supply_chain.id}
+            permission: CAN_RUN
