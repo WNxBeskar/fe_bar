@@ -107,7 +107,11 @@ def search_products(q=None):
     p = engine.base().products.reset_index()
     if q:
         ql = str(q).lower()
-        p = p[p.sku.str.lower().str.contains(ql, regex=False) | p.product_name.str.lower().str.contains(ql, regex=False)]
+        hit = p.sku.str.lower().str.contains(ql, regex=False) | p.product_name.str.lower().str.contains(ql, regex=False)
+        for col in ("faction_name", "faction_abbrev", "game_system"):  # e.g. "admech", "SM", "Kill Team"
+            if col in p:
+                hit |= p[col].fillna("").str.lower().str.contains(ql, regex=False)
+        p = p[hit]
     cols = ["sku", "product_name", "game_system", "faction_abbrev", "case_pack", "unit_cost_gbp"]
     return [_row(r) for r in p[cols].head(50).to_dict("records")]
 
@@ -204,8 +208,10 @@ def list_movements(status=None, sku=None):
         sql += " AND sku = %(sku)s"
         params["sku"] = sku
     rows = [_row(r) for r in query(sql + " ORDER BY proposed_at DESC", params)]
+    names = engine.base().products["product_name"]
     for r in rows:
         r["origin_dc_name"], r["dest_dc_name"] = _dc_name(r["origin_dc_id"]), _dc_name(r["dest_dc_id"])
+        r["product_name"] = names.get(r["sku"])
     return rows
 
 
@@ -353,8 +359,10 @@ def list_factory_orders(status=None, sku=None):
         params["sku"] = sku
     b = engine.base()
     rows = [_row(r) for r in query(sql + " ORDER BY proposed_at DESC", params)]
+    names = b.products["product_name"]
     for r in rows:
         r["dc_name"] = _dc_name(r["dc_id"])
+        r["product_name"] = names.get(r["sku"])
         sup = r["supplier_id"]
         r["supplier_name"] = b.suppliers.supplier_name.get(sup, sup)
     return rows
