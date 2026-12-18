@@ -112,6 +112,12 @@
         "identifier": "fe_bar_tinsley_catalog.gold.demand_forecast"
       },
       {
+        "identifier": "fe_bar_tinsley_catalog.gold.hub_factory_orders"
+      },
+      {
+        "identifier": "fe_bar_tinsley_catalog.gold.hub_inventory_movements"
+      },
+      {
         "identifier": "fe_bar_tinsley_catalog.gold.inventory_position"
       },
       {
