@@ -40,7 +40,8 @@ Unity Catalog, and anyone can ask questions in plain English through Genie.
         │
         ├──► Genie space over gold + silver + metric views (+ planner decisions), with domain instructions
         │
-        └──► Databricks App (Streamlit): network overview, reorder approvals (Lakebase), SKU drilldown, Ask Genie
+        └──► Databricks App (Streamlit): network overview, reorder approvals (Lakebase), SKU drilldown,
+             stock move planner (lane x mode x tariff scenario what-if), Ask Genie
 ```
 
 | Stage | Where |
@@ -98,6 +99,9 @@ US-bound stock pays MFN plus the additional tariff, and US duty-paid stock that 
 drawback. These rates are illustrative and are not customs advice.
 `evidence/sql/semantic_speculative_move_admech_sydney_to_nottingham.csv` shows a speculative move query that
 joins excess stock, destination stockout risk and move cost.
+The app's **Stock move planner** page (`app/pages/5_Stock_Move_Planner.py`) is the interactive version. It suggests
+a move quantity from cover at both ends, prices every mode, flags the cheapest mode that arrives before the projected
+stockout, nets the cost against the lost sales the move avoids, and charts the cost under every tariff scenario.
 
 ## Data quality: quarantine
 
