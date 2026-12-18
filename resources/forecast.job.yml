@@ -15,7 +15,7 @@ resources:
           environment_key: ml
           spark_python_task:
             python_file: ../src/lakebase/approvals_to_uc.py
-            parameters: ["--catalog", "${var.catalog}", "--instance", "${resources.database_instances.gw_lakebase.name}"]
+            parameters: ["--catalog", "${var.catalog}"]
 
         - task_key: refresh_medallion
           pipeline_task:
@@ -75,12 +75,11 @@ resources:
 
         - task_key: refresh_lakebase
           depends_on:
-            - task_key: reorder_calc
+            - task_key: build_serving_tables
           environment_key: ml
           spark_python_task:
-            python_file: ../src/lakebase/refresh_synced_table.py
-            parameters: ["--synced-table", "${resources.synced_database_tables.reorder_recommendations_synced.name}",
-                         "--instance", "${resources.database_instances.gw_lakebase.name}"]
+            python_file: ../src/lakebase/refresh_synced_tables.py
+            parameters: ["--catalog", "${var.catalog}", "--tables", "products", "dcs", "inventory_position", "sku_dc_params", "demand_forecast", "open_purchase_orders", "stock_move_costs", "suppliers", "supplier_lead_times", "reorder_recommendations", "kpi_weekly"]
 
       environments:
         - environment_key: ml
@@ -90,4 +89,4 @@ resources:
               - lightgbm==4.5.0
               - mlflow>=2.20,<3.2
               - psycopg[binary]>=3.2
-              - databricks-sdk>=0.65
+              - databricks-sdk>=0.178
