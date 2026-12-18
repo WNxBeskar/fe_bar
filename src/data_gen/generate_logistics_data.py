@@ -80,6 +80,9 @@ def parse_args():
 def load_products(landing):
     files = glob.glob(os.path.join(landing, "products", "**", "*.json"), recursive=True)
     feed = pd.concat(pd.read_json(f, lines=True) for f in files)
+    # the feed carries injected bad versions; use only records that would pass the silver product rules
+    feed = feed[feed.sku.notna() & (feed.gbp_list_price > 0) & (feed.unit_cost_gbp > 0)
+                & (feed.unit_cost_gbp < feed.gbp_list_price)]
     return feed.sort_values("updated_at").groupby("sku").tail(1).reset_index(drop=True)
 
 
@@ -224,7 +227,8 @@ def stock_transfers(rng, products, cards, tariffs, start, end, per_week):
     t = dq.inject(rng, t, "stock_transfers", [
         ("non_positive_units", 0.003, dq.set_value("units", 0)),
         ("unknown_mode", 0.003, dq.set_value("mode", "Teleport")),
-        ("delivered_before_ship", 0.002, dq.shift_days("delivered_date", -30)),
+        ("delivered_before_ship", 0.002, lambda d: d.assign(delivered_date=(
+            pd.to_datetime(d.ship_date) - pd.Timedelta(days=1)).dt.strftime("%Y-%m-%d"))),
         ("negative_freight", 0.002, dq.negate("actual_freight_gbp")),
     ], id_col="transfer_id")
     return pd.concat([t, dup]).reset_index(drop=True), len(dup)
@@ -257,7 +261,8 @@ def main():
             ("same_origin_dest", 0.005, lambda d: d.assign(dest_dc_id=d.origin_dc_id)),
         ]), a.output, "transfer_lanes"),
         "tariff_schedule": write(dq.inject(dq_rng, tariffs, "tariff_schedule", [
-            ("rate_entered_as_percent", 0.01, dq.scale("total_duty_rate", 100)),
+            # keyed as a percentage (e.g. 10 instead of 0.10); +5 so 0% rows are also visibly wrong
+            ("rate_entered_as_percent", 0.01, lambda d: d.assign(total_duty_rate=d.total_duty_rate * 100 + 5)),
             ("null_hs_code", 0.005, dq.set_value("hs_code", None)),
         ], id_col="tariff_id"), a.output, "tariff_schedule"),
         "stock_transfers": write(transfers, a.output, "stock_transfers", monthly=True, fmt="csv"),
