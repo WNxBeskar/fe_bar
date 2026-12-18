@@ -15,7 +15,7 @@ from pathlib import Path
 OUT = Path(__file__).resolve().parents[2] / "genie" / "supply_chain.geniespace.json"
 
 TABLES = [
-    "gold.reorder_recommendations", "gold.reorder_approvals", "gold.demand_forecast", "gold.inventory_position",
+    "gold.reorder_recommendations", "gold.reorder_approvals", "gold.hub_inventory_movements", "gold.hub_factory_orders", "gold.demand_forecast", "gold.inventory_position",
     "gold.daily_demand_sku_dc",
     "gold.kpi_service_daily", "gold.supplier_lead_time_stats", "gold.abc_xyz_classification",
     "silver.dim_product", "silver.dim_dc", "silver.release_calendar",
