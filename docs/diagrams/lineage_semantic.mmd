@@ -1,0 +1,80 @@
+%% Semantic layer: metric views over silver and gold
+flowchart LR
+  subgraph silver[silver]
+    direction TB
+    silver_dim_customer["dim_customer"]
+    silver_dim_dc["dim_dc"]
+    silver_dim_hs_classification["dim_hs_classification"]
+    silver_dim_product["dim_product"]
+    silver_dim_supplier["dim_supplier"]
+    silver_dim_tariff["dim_tariff"]
+    silver_dim_transfer_lane["dim_transfer_lane"]
+    silver_fct_order_line["fct_order_line"]
+    silver_fct_po_receipt["fct_po_receipt"]
+    silver_fct_purchase_order["fct_purchase_order"]
+    silver_fct_shipment["fct_shipment"]
+    silver_fct_stock_transfer["fct_stock_transfer"]
+  end
+  style silver fill:none,stroke:#8a9199,stroke-width:2px
+  subgraph gold[gold]
+    direction TB
+    gold_abc_xyz_classification["abc_xyz_classification"]
+    gold_daily_demand_sku_dc["daily_demand_sku_dc"]
+    gold_demand_forecast["demand_forecast"]
+    gold_forecast_backtest["forecast_backtest"]
+    gold_inventory_burn_daily["inventory_burn_daily"]
+    gold_reorder_recommendations["reorder_recommendations"]
+    gold_stock_move_cost_matrix["stock_move_cost_matrix"]
+  end
+  style gold fill:none,stroke:#c9a227,stroke-width:2px
+  subgraph gold_semantic[gold_semantic]
+    direction TB
+    gold_semantic_dim_product["dim_product"]
+    gold_semantic_dim_tariff["dim_tariff"]
+    gold_semantic_dim_transfer_lane["dim_transfer_lane"]
+    gold_semantic_forecast_accuracy["forecast_accuracy"]
+    gold_semantic_inventory_health["inventory_health"]
+    gold_semantic_logistics_spend["logistics_spend"]
+    gold_semantic_sales_performance["sales_performance"]
+    gold_semantic_stock_move_costs["stock_move_costs"]
+    gold_semantic_stockout_risk["stockout_risk"]
+    gold_semantic_supplier_performance["supplier_performance"]
+  end
+  style gold_semantic fill:none,stroke:#2a78d6,stroke-width:2px
+  gold_abc_xyz_classification -.-> gold_semantic_forecast_accuracy
+  gold_abc_xyz_classification -.-> gold_semantic_inventory_health
+  gold_abc_xyz_classification -.-> gold_semantic_sales_performance
+  gold_abc_xyz_classification -.-> gold_semantic_stockout_risk
+  gold_daily_demand_sku_dc -.-> gold_semantic_forecast_accuracy
+  gold_demand_forecast -.-> gold_semantic_forecast_accuracy
+  gold_forecast_backtest -.-> gold_semantic_forecast_accuracy
+  gold_inventory_burn_daily -.-> gold_semantic_inventory_health
+  gold_reorder_recommendations -.-> gold_semantic_stockout_risk
+  gold_stock_move_cost_matrix -.-> gold_semantic_stock_move_costs
+  gold_semantic_dim_product -.-> gold_semantic_forecast_accuracy
+  gold_semantic_dim_product -.-> gold_semantic_inventory_health
+  gold_semantic_dim_product -.-> gold_semantic_logistics_spend
+  gold_semantic_dim_product -.-> gold_semantic_sales_performance
+  gold_semantic_dim_product -.-> gold_semantic_stock_move_costs
+  gold_semantic_dim_product -.-> gold_semantic_stockout_risk
+  gold_semantic_dim_product -.-> gold_semantic_supplier_performance
+  silver_dim_customer -.-> gold_semantic_sales_performance
+  silver_dim_dc -.-> gold_semantic_dim_transfer_lane
+  silver_dim_dc -.-> gold_semantic_forecast_accuracy
+  silver_dim_dc -.-> gold_semantic_inventory_health
+  silver_dim_dc -.-> gold_semantic_logistics_spend
+  silver_dim_dc -.-> gold_semantic_sales_performance
+  silver_dim_dc -.-> gold_semantic_stock_move_costs
+  silver_dim_dc -.-> gold_semantic_stockout_risk
+  silver_dim_dc -.-> gold_semantic_supplier_performance
+  silver_dim_hs_classification -.-> gold_semantic_dim_tariff
+  silver_dim_product -.-> gold_semantic_dim_product
+  silver_dim_supplier -.-> gold_semantic_stockout_risk
+  silver_dim_supplier -.-> gold_semantic_supplier_performance
+  silver_dim_tariff -.-> gold_semantic_dim_tariff
+  silver_dim_transfer_lane -.-> gold_semantic_dim_transfer_lane
+  silver_fct_order_line -.-> gold_semantic_sales_performance
+  silver_fct_po_receipt -.-> gold_semantic_supplier_performance
+  silver_fct_purchase_order -.-> gold_semantic_supplier_performance
+  silver_fct_shipment -.-> gold_semantic_sales_performance
+  silver_fct_stock_transfer -.-> gold_semantic_logistics_spend

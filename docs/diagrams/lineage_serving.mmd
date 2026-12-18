@@ -1,0 +1,60 @@
+%% Serving tables synced to Lakebase
+flowchart LR
+  subgraph silver[silver]
+    direction TB
+    silver_dim_dc["dim_dc"]
+    silver_dim_hs_classification["dim_hs_classification"]
+    silver_dim_product["dim_product"]
+    silver_dim_supplier["dim_supplier"]
+    silver_fct_po_receipt["fct_po_receipt"]
+    silver_fct_purchase_order["fct_purchase_order"]
+  end
+  style silver fill:none,stroke:#8a9199,stroke-width:2px
+  subgraph gold[gold]
+    direction TB
+    gold_abc_xyz_classification["abc_xyz_classification"]
+    gold_demand_forecast["demand_forecast"]
+    gold_inventory_position["inventory_position"]
+    gold_kpi_service_daily["kpi_service_daily"]
+    gold_reorder_recommendations["reorder_recommendations"]
+    gold_stock_move_cost_matrix["stock_move_cost_matrix"]
+    gold_supplier_lead_time_stats["supplier_lead_time_stats"]
+  end
+  style gold fill:none,stroke:#c9a227,stroke-width:2px
+  subgraph gold_semantic[gold_semantic]
+    direction TB
+    gold_semantic_dim_product["dim_product"]
+  end
+  style gold_semantic fill:none,stroke:#2a78d6,stroke-width:2px
+  subgraph serving[serving]
+    direction TB
+    serving_dcs["dcs"]
+    serving_demand_forecast["demand_forecast"]
+    serving_inventory_position["inventory_position"]
+    serving_kpi_weekly["kpi_weekly"]
+    serving_open_purchase_orders["open_purchase_orders"]
+    serving_products["products"]
+    serving_reorder_recommendations["reorder_recommendations"]
+    serving_sku_dc_params["sku_dc_params"]
+    serving_stock_move_costs["stock_move_costs"]
+    serving_supplier_lead_times["supplier_lead_times"]
+    serving_suppliers["suppliers"]
+  end
+  style serving fill:none,stroke:#1baf7a,stroke-width:2px
+  gold_abc_xyz_classification -.-> serving_inventory_position
+  gold_demand_forecast -.-> serving_demand_forecast
+  gold_inventory_position -.-> serving_inventory_position
+  gold_kpi_service_daily -.-> serving_kpi_weekly
+  gold_reorder_recommendations -.-> serving_reorder_recommendations
+  gold_reorder_recommendations -.-> serving_sku_dc_params
+  gold_stock_move_cost_matrix -.-> serving_stock_move_costs
+  gold_supplier_lead_time_stats -.-> serving_supplier_lead_times
+  gold_supplier_lead_time_stats -.-> serving_suppliers
+  gold_semantic_dim_product -.-> serving_inventory_position
+  gold_semantic_dim_product -.-> serving_products
+  silver_dim_dc -.-> serving_dcs
+  silver_dim_hs_classification -.-> serving_products
+  silver_dim_product -.-> serving_products
+  silver_dim_supplier -.-> serving_suppliers
+  silver_fct_po_receipt -.-> serving_open_purchase_orders
+  silver_fct_purchase_order -.-> serving_open_purchase_orders

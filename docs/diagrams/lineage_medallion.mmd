@@ -1,0 +1,108 @@
+%% Lakeflow medallion: bronze to silver to gold (and the ML job outputs)
+flowchart LR
+  subgraph bronze[bronze]
+    direction TB
+    bronze_customers_raw["customers_raw"]
+    bronze_distribution_centers_raw["distribution_centers_raw"]
+    bronze_hs_classification_raw["hs_classification_raw"]
+    bronze_inventory_snapshots_raw["inventory_snapshots_raw"]
+    bronze_po_receipts_raw["po_receipts_raw"]
+    bronze_products_raw["products_raw"]
+    bronze_purchase_orders_raw["purchase_orders_raw"]
+    bronze_release_calendar_raw["release_calendar_raw"]
+    bronze_sales_orders_raw["sales_orders_raw"]
+    bronze_shipments_raw["shipments_raw"]
+    bronze_stock_transfers_raw["stock_transfers_raw"]
+    bronze_suppliers_raw["suppliers_raw"]
+    bronze_tariff_schedule_raw["tariff_schedule_raw"]
+    bronze_transfer_lanes_raw["transfer_lanes_raw"]
+  end
+  style bronze fill:none,stroke:#b08d57,stroke-width:2px
+  subgraph silver[silver]
+    direction TB
+    silver_dim_customer["dim_customer"]
+    silver_dim_dc["dim_dc"]
+    silver_dim_hs_classification["dim_hs_classification"]
+    silver_dim_product["dim_product"]
+    silver_dim_supplier["dim_supplier"]
+    silver_dim_tariff["dim_tariff"]
+    silver_dim_transfer_lane["dim_transfer_lane"]
+    silver_fct_inventory_daily["fct_inventory_daily"]
+    silver_fct_order_line["fct_order_line"]
+    silver_fct_po_receipt["fct_po_receipt"]
+    silver_fct_purchase_order["fct_purchase_order"]
+    silver_fct_shipment["fct_shipment"]
+    silver_fct_stock_transfer["fct_stock_transfer"]
+    silver_release_calendar["release_calendar"]
+  end
+  style silver fill:none,stroke:#8a9199,stroke-width:2px
+  subgraph gold[gold]
+    direction TB
+    gold_abc_xyz_classification["abc_xyz_classification"]
+    gold_daily_demand_sku_dc["daily_demand_sku_dc"]
+    gold_demand_forecast["demand_forecast"]
+    gold_inventory_burn_daily["inventory_burn_daily"]
+    gold_inventory_position["inventory_position"]
+    gold_kpi_service_daily["kpi_service_daily"]
+    gold_reorder_recommendations["reorder_recommendations"]
+    gold_stock_move_cost_matrix["stock_move_cost_matrix"]
+    gold_supplier_lead_time_stats["supplier_lead_time_stats"]
+  end
+  style gold fill:none,stroke:#c9a227,stroke-width:2px
+  bronze_customers_raw --> silver_dim_customer
+  bronze_customers_raw --> silver_fct_order_line
+  bronze_customers_raw --> silver_fct_shipment
+  bronze_distribution_centers_raw --> silver_dim_customer
+  bronze_distribution_centers_raw --> silver_dim_dc
+  bronze_hs_classification_raw --> silver_dim_hs_classification
+  bronze_inventory_snapshots_raw --> silver_fct_inventory_daily
+  bronze_po_receipts_raw --> silver_fct_po_receipt
+  bronze_products_raw --> silver_dim_product
+  bronze_products_raw --> silver_fct_inventory_daily
+  bronze_products_raw --> silver_fct_order_line
+  bronze_products_raw --> silver_fct_shipment
+  bronze_products_raw --> silver_fct_stock_transfer
+  bronze_purchase_orders_raw --> silver_fct_po_receipt
+  bronze_purchase_orders_raw --> silver_fct_purchase_order
+  bronze_release_calendar_raw --> silver_release_calendar
+  bronze_sales_orders_raw --> silver_fct_order_line
+  bronze_sales_orders_raw --> silver_fct_shipment
+  bronze_shipments_raw --> silver_fct_shipment
+  bronze_stock_transfers_raw --> silver_fct_stock_transfer
+  bronze_suppliers_raw --> silver_dim_supplier
+  bronze_suppliers_raw --> silver_fct_po_receipt
+  bronze_suppliers_raw --> silver_fct_purchase_order
+  bronze_tariff_schedule_raw --> silver_dim_tariff
+  bronze_transfer_lanes_raw --> silver_dim_transfer_lane
+  gold_abc_xyz_classification -.-> gold_reorder_recommendations
+  gold_daily_demand_sku_dc --> gold_abc_xyz_classification
+  gold_daily_demand_sku_dc --> gold_inventory_burn_daily
+  gold_daily_demand_sku_dc --> gold_kpi_service_daily
+  gold_daily_demand_sku_dc -.-> gold_reorder_recommendations
+  gold_demand_forecast -.-> gold_reorder_recommendations
+  gold_inventory_position -.-> gold_reorder_recommendations
+  gold_supplier_lead_time_stats -.-> gold_reorder_recommendations
+  silver_dim_dc -.-> gold_reorder_recommendations
+  silver_dim_dc --> gold_stock_move_cost_matrix
+  silver_dim_hs_classification --> gold_stock_move_cost_matrix
+  silver_dim_product --> gold_inventory_burn_daily
+  silver_dim_product --> gold_inventory_position
+  silver_dim_product --> gold_kpi_service_daily
+  silver_dim_product -.-> gold_reorder_recommendations
+  silver_dim_product --> gold_stock_move_cost_matrix
+  silver_dim_product --> gold_supplier_lead_time_stats
+  silver_dim_supplier -.-> gold_reorder_recommendations
+  silver_dim_supplier --> gold_supplier_lead_time_stats
+  silver_dim_tariff --> gold_stock_move_cost_matrix
+  silver_dim_transfer_lane --> gold_stock_move_cost_matrix
+  silver_fct_inventory_daily --> gold_inventory_burn_daily
+  silver_fct_inventory_daily --> gold_inventory_position
+  silver_fct_inventory_daily --> gold_kpi_service_daily
+  silver_fct_order_line --> gold_daily_demand_sku_dc
+  silver_fct_order_line --> gold_kpi_service_daily
+  silver_fct_po_receipt --> gold_inventory_position
+  silver_fct_po_receipt --> gold_supplier_lead_time_stats
+  silver_fct_purchase_order --> gold_inventory_position
+  silver_fct_purchase_order --> gold_supplier_lead_time_stats
+  silver_fct_shipment --> gold_daily_demand_sku_dc
+  silver_fct_shipment --> gold_kpi_service_daily
