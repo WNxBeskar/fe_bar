@@ -1,0 +1,54 @@
+resources:
+  jobs:
+    gw_generate_mock_data:
+      name: gw_supply_chain_generate_mock_data
+      description: One-shot generator for 2 years of mock Games Workshop distribution data
+      tasks:
+        - task_key: generate
+          environment_key: default
+          spark_python_task:
+            python_file: ../src/data_gen/generate_mock_data.py
+            parameters:
+              - --output
+              - /Volumes/${var.catalog}/bronze/raw_landing
+              - --start-date
+              - ${var.start_date}
+              - --end-date
+              - ${var.end_date}
+              - --clean
+        - task_key: generate_logistics
+          depends_on:
+            - task_key: generate
+          environment_key: default
+          spark_python_task:
+            python_file: ../src/data_gen/generate_logistics_data.py
+            parameters: ["--output", "/Volumes/${var.catalog}/bronze/raw_landing"]
+        - task_key: run_medallion_pipeline
+          depends_on:
+            - task_key: generate_logistics
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.gw_medallion.id}
+            full_refresh: true
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "3"
+
+    gw_generate_logistics_data:
+      name: gw_supply_chain_generate_logistics_data
+      description: Add simulated lane rate cards, tariff schedule and stock transfers, then refresh the pipeline
+      tasks:
+        - task_key: generate_logistics
+          environment_key: default
+          spark_python_task:
+            python_file: ../src/data_gen/generate_logistics_data.py
+            parameters: ["--output", "/Volumes/${var.catalog}/bronze/raw_landing"]
+        - task_key: refresh_medallion
+          depends_on:
+            - task_key: generate_logistics
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.gw_medallion.id}
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "3"
