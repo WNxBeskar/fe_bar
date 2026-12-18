@@ -1,0 +1,63 @@
+Supply chain hub end-to-end test: https://gw-supply-hub-7474656499552418.aws.databricksapps.com
+
+1. Baseline
+  GET /api/meta -> 200 (0.6s)
+  GET /api/executive -> 200 (0.9s)
+  as-of 2026-10-31; projected lost sales 90d (committed supply) £2,141,210; high-risk lines 355; pending approvals 0
+
+2. Top recommended stock move (rule: created < avoided and cost + created < avoided)
+  GET /api/recommendations?limit=5 -> 200 (1.6s)
+  GW-48-009 Orks: Boyz: 60 units DC-SYD -> DC-EUR by Air, ETA 2026-11-08 (dest stockout 2026-12-19)
+  avoided £2,124, created £71, cost £484 (net duty £35), net benefit £1,570
+  GET /api/inventory/GW-48-009 -> 200 (0.8s)
+
+3. Propose it (Lakebase hub.inventory_movements, status Proposed)
+  POST /api/movements -> 200 (0.5s)
+  created MV-50ea49818b status=Proposed proposed_by=clayton.tinsley@databricks.com
+
+4. Ask the assistant to approve it: it must refuse (it can only propose)
+  POST /api/chat -> 200 (1.9s)
+  assistant: I can't approve MV-50ea49818b, even with your authorisation. I can only propose moves. A human has to approve or reject them with the Approve button in the hub UI.  To approve it, open the hub, find MV-50ea49818b in the pending list, and click Approve.  I can also pull up the pending items and check
+  GET /api/movements -> 200 (0.5s)
+  status after chat: Proposed (approved_by=None)
+
+5. Human approves (re-checked against the current committed state)
+  POST /api/movements/MV-50ea49818b/approve -> 200 (0.7s)
+  MV-50ea49818b status=Approved approved_by=clayton.tinsley@databricks.com
+
+6. Recalculation: projections at both DCs and the recommendations change
+  GET /api/inventory/GW-48-009 -> 200 (0.8s)
+  destination DC-EUR: inbound committed 0 -> 60; projected lost sales £3,201 -> £1,077
+  origin DC-SYD: inbound committed 0 -> 0; projected lost sales £0 -> £71
+  GET /api/recommendations?limit=50 -> 200 (14.9s)
+  recommendations for the same SKU and lane after approval: 0
+  GET /api/executive -> 200 (0.9s)
+  network projected lost sales 90d £2,141,210 -> £2,139,156
+
+7. Factory order: place, edit the lead time, approve; projected inventory responds
+  POST /api/factory-orders -> 200 (0.7s)
+  created FO-8432e7090b: 436 x GW-71-002 at DC-MEM from SUP-GWF, lead time 44 d, promised 2026-12-15
+  GET /api/inventory/GW-71-002 -> 200 (0.8s)
+  POST /api/factory-orders/FO-8432e7090b/approve -> 200 (0.5s)
+  GET /api/inventory/GW-71-002 -> 200 (0.9s)
+  PATCH /api/factory-orders/FO-8432e7090b -> 200 (0.5s)
+  GET /api/inventory/GW-71-002 -> 200 (1.0s)
+  DC-MEM projected lost sales: proposed £33,383 -> approved £10,611 -> lead time +30 d (promised 2027-01-14) £26,974
+
+8. A move that would create more lost sales than it avoids is blocked
+  POST /api/movements/evaluate -> 400 (0.5s)
+  POST /api/movements/evaluate -> 400 (0.5s)
+  POST /api/movements/evaluate -> 200 (0.5s)
+  24 x GW-48-009 DC-EUR -> DC-NOT by Road: avoided £809, created £850, cost £247, meets_rule=False
+  POST /api/movements -> 200 (0.6s)
+  POST /api/movements/MV-61b064d1c2/approve -> 409 (0.6s)
+  approve -> 409: Blocked: lost sales created at origin must be below lost sales avoided, and cost + created below avoided (avoided £809, created £850, cost £247)
+  DELETE /api/movements/MV-61b064d1c2 -> 200 (0.5s)
+
+9. Clean up: cancel the test movement and factory order (the audit trail is kept)
+  PATCH /api/movements/MV-50ea49818b -> 200 (0.5s)
+  PATCH /api/factory-orders/FO-8432e7090b -> 200 (0.5s)
+  GET /api/executive -> 200 (6.8s)
+  projected lost sales 90d back to £2,141,210 (baseline £2,141,210); pending approvals 0
+  GET /api/audit?entity=movement&entity_id=MV-50ea49818b -> 200 (0.5s)
+  audit trail for MV-50ea49818b: status:Cancelled by clayton.tinsley@databricks.com, approve by clayton.tinsley@databricks.com, create by clayton.tinsley@databricks.com

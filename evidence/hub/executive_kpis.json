@@ -1,0 +1,14 @@
+{
+  "inventory_value_gbp": 418475.27,
+  "inventory_units": 70022,
+  "inbound_committed_units": 28634,
+  "inbound_committed_value_gbp": 189643.42,
+  "projected_lost_sales_gbp_90": 2141210.08,
+  "projected_lost_sales_gbp_90_with_proposals": 2141210.08,
+  "lines_high_risk_d28": 355,
+  "excess_value_gbp": 37047.86,
+  "obsolete_value_gbp": 36310.11,
+  "pending_approvals": 0,
+  "fill_rate_last_4w": 0.9132,
+  "otif_last_4w": 0.8104
+}
