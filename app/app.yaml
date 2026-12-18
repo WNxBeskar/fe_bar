@@ -1,0 +1,14 @@
+command: ["streamlit", "run", "app.py"]
+env:
+  - name: DATABRICKS_WAREHOUSE_ID
+    valueFrom: sql-warehouse
+  - name: GW_CATALOG
+    value: fe_bar_tinsley_catalog
+  # Paste the space_id printed by src/genie/create_genie_space.py, then redeploy
+  - name: GENIE_SPACE_ID
+    value: "01f1faf326dc1d7fa8b69ab67a8ddf37"
+  # Lakebase instance; PGHOST/PGDATABASE/PGUSER are injected by the `database` app resource
+  - name: LAKEBASE_INSTANCE
+    value: gw-lakebase
+  - name: STREAMLIT_BROWSER_GATHER_USAGE_STATS
+    value: "false"
