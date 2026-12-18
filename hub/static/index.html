@@ -1,1 +1,924 @@
-<!doctype html><title>GW supply chain hub</title><p>Loading…</p>
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GW supply chain hub</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script defer src="/static/vendor/echarts.min.js"></script>
+  <script defer src="/static/js/format.js"></script>
+  <script defer src="/static/js/api.js"></script>
+  <script defer src="/static/js/charts.js"></script>
+  <script defer src="/static/js/app.js"></script>
+  <script defer src="/static/vendor/alpine.min.js"></script>
+</head>
+<body>
+<div class="shell" x-data="hub" x-cloak @keydown.escape.window="onEscape()">
+
+  <!-- ================= sidebar ================= -->
+  <aside class="sidebar" aria-label="Main navigation">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">GW</div>
+      <div>
+        <div class="brand-name">Supply chain hub</div>
+        <div class="brand-sub">Distribution planning</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <button type="button" @click="go('executive')" :aria-current="page === 'executive' ? 'page' : null">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19V10M10 19V5M16 19v-7M22 19H2"/></svg>
+        Executive summary
+      </button>
+      <button type="button" @click="go('inventory')" :aria-current="page === 'inventory' ? 'page' : null">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>
+        Inventory
+      </button>
+      <button type="button" @click="go('moves')" :aria-current="page === 'moves' ? 'page' : null">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7h13l-3-3M21 17H8l3 3"/></svg>
+        Stock moves
+        <span class="badge" x-show="moves.rows.filter(r => r.status === 'Proposed').length" x-text="moves.rows.filter(r => r.status === 'Proposed').length"></span>
+      </button>
+      <button type="button" @click="go('orders')" :aria-current="page === 'orders' ? 'page' : null">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 21V9l6 4V9l6 4V5h6v16H3z"/></svg>
+        Factory orders
+        <span class="badge" x-show="fos.rows.filter(r => r.status === 'Proposed').length" x-text="fos.rows.filter(r => r.status === 'Proposed').length"></span>
+      </button>
+    </nav>
+    <div class="sidebar-foot">
+      <button type="button" class="assistant-cta" @click="openChat()" aria-haspopup="dialog">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l1.8 4.6L18 9.5l-4.2 1.9L12 16l-1.8-4.6L6 9.5l4.2-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>
+        Assistant
+      </button>
+      <div class="sidebar-note">Synthetic data · logistics and tariff rates are simulated and illustrative</div>
+    </div>
+  </aside>
+
+  <!-- ================= main ================= -->
+  <div class="main">
+    <header class="topbar">
+      <h1 x-text="title()"></h1>
+      <span class="chip-asof" x-show="meta.as_of">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        As of <b x-text="fmt.date(meta.as_of)"></b>
+      </span>
+      <div class="spacer"></div>
+      <label class="field" style="flex-direction:row;align-items:center;gap:8px">
+        <span class="small ink-2">Tariff scenario</span>
+        <select class="input" style="width:210px" :value="scenario" @change="setScenario($event.target.value)" aria-label="Tariff scenario">
+          <template x-for="s in meta.scenarios" :key="s"><option :value="s" x-text="s" :selected="s === scenario"></option></template>
+        </select>
+      </label>
+      <button type="button" class="btn icon-btn" @click="refreshPage()" title="Refresh" aria-label="Refresh this page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
+      </button>
+      <button type="button" class="btn icon-btn" @click="toggleTheme()" :aria-label="theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'" :title="theme === 'dark' ? 'Light mode' : 'Dark mode'">
+        <svg x-show="theme !== 'dark'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+        <svg x-show="theme === 'dark'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+      <div class="user" x-show="me.email">
+        <span class="avatar" x-text="fmt.initials(me.email)" aria-hidden="true"></span>
+        <span x-text="me.display_name || me.email"></span>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ================= EXECUTIVE ================= -->
+      <section x-show="page === 'executive'" aria-labelledby="h-exec">
+        <h2 id="h-exec" class="sr-only">Executive summary</h2>
+        <div class="card" x-show="execErr" style="border-color:var(--s-critical)">
+          <b>Could not load the executive summary.</b> <span class="ink-2" x-text="execErr"></span>
+          <button class="btn sm" style="margin-left:8px" @click="loadExecutive()">Retry</button>
+        </div>
+
+        <div class="grid kpis" x-show="execLoading && !exec">
+          <template x-for="i in 8" :key="i"><div class="card skeleton skel-kpi"></div></template>
+        </div>
+
+        <div x-show="exec" style="display:flex;flex-direction:column;gap:24px">
+          <div class="grid kpis">
+            <div class="card kpi">
+              <div class="label">Projected lost sales · 90 days</div>
+              <div class="value" x-text="fmt.gbp(kpi('projected_lost_sales_gbp_90'), true)"></div>
+              <div class="foot">
+                <template x-if="lostSalesDelta() !== null">
+                  <span>
+                    <span class="delta" :class="lostSalesDelta() < 0 ? 'good' : (lostSalesDelta() > 0 ? 'bad' : '')">
+                      <span x-text="lostSalesDelta() < 0 ? '▼' : (lostSalesDelta() > 0 ? '▲' : '•')" aria-hidden="true"></span>
+                      <span x-text="fmt.gbp(Math.abs(lostSalesDelta()), true)"></span>
+                    </span>
+                    <span x-text="lostSalesDelta() < 0 ? 'less if pending proposals are approved' : (lostSalesDelta() > 0 ? 'more with pending proposals' : 'no pending effect')"></span>
+                  </span>
+                </template>
+                <span x-show="lostSalesDelta() === null">committed supply only</span>
+              </div>
+            </div>
+            <div class="card kpi">
+              <div class="label">High stockout risk · 28 days</div>
+              <div class="value" x-text="fmt.num(kpi('lines_high_risk_d28'))"></div>
+              <div class="foot">SKU × DC lines ≥ 50% probability</div>
+            </div>
+            <div class="card kpi">
+              <div class="label">Inventory value</div>
+              <div class="value" x-text="fmt.gbp(kpi('inventory_value_gbp'), true)"></div>
+              <div class="foot"><span x-text="fmt.compactNum(kpi('inventory_units'))"></span> units at cost</div>
+            </div>
+            <div class="card kpi">
+              <div class="label">Inbound committed</div>
+              <div class="value" x-text="fmt.gbp(kpi('inbound_committed_value_gbp'), true)"></div>
+              <div class="foot"><span x-text="fmt.compactNum(kpi('inbound_committed_units'))"></span> units on POs, orders and moves</div>
+            </div>
+            <div class="card kpi">
+              <div class="label">Excess stock (E&amp;O)</div>
+              <div class="value" x-text="fmt.gbp(kpi('excess_value_gbp'), true)"></div>
+              <div class="foot">above 17 weeks of cover at day 90</div>
+            </div>
+            <div class="card kpi">
+              <div class="label">Obsolete stock (E&amp;O)</div>
+              <div class="value" x-text="fmt.gbp(kpi('obsolete_value_gbp'), true)"></div>
+              <div class="foot">Last Chance / Discontinued lines</div>
+            </div>
+            <div class="card kpi">
+              <div class="label">Fill rate · last 4 weeks</div>
+              <div class="value" x-text="fmt.pct(kpi('fill_rate_last_4w'))"></div>
+              <div class="foot">OTIF <b x-text="fmt.pct(kpi('otif_last_4w'))"></b></div>
+            </div>
+            <div class="card kpi">
+              <div class="label">Awaiting approval</div>
+              <div class="value" x-text="fmt.num(kpi('pending_approvals'))"></div>
+              <div class="foot">proposed moves and factory orders</div>
+            </div>
+          </div>
+
+          <div class="grid two">
+            <div class="card">
+              <div class="card-head">
+                <h2 x-text="trendMetric === 'fill_rate' ? 'Unit fill rate by DC' : 'OTIF by DC'"></h2>
+                <span class="sub">weekly, last 52 weeks</span>
+                <div class="spacer"></div>
+                <div class="segmented" role="group" aria-label="Service metric">
+                  <button type="button" :aria-pressed="trendMetric === 'fill_rate'" @click="setTrend('fill_rate')">Fill rate</button>
+                  <button type="button" :aria-pressed="trendMetric === 'otif_rate'" @click="setTrend('otif_rate')">OTIF</button>
+                </div>
+              </div>
+              <div id="ch-fill" class="chart" role="img" aria-label="Weekly service level by distribution centre"></div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <h2>Projected stock position by DC</h2>
+                <span class="sub">on-hand value at cost, next 90 days, committed supply</span>
+              </div>
+              <div id="ch-position" class="chart" role="img" aria-label="Projected on-hand value by distribution centre"></div>
+            </div>
+          </div>
+
+          <div class="grid three">
+            <div class="card">
+              <div class="card-head">
+                <h2>Projected lost sales by week</h2>
+                <span class="sub">demand not covered by stock and committed supply</span>
+              </div>
+              <div id="ch-lost" class="chart" role="img" aria-label="Projected lost sales by week and distribution centre"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>Risk and E&amp;O by DC</h2></div>
+              <div class="table-wrap">
+                <table class="data">
+                  <thead><tr><th>DC</th><th class="num">High risk</th><th class="num">Lost sales 90d</th><th class="num">Excess</th><th class="num">Obsolete</th></tr></thead>
+                  <tbody>
+                    <template x-for="r in riskByDc()" :key="r.dc_id">
+                      <tr>
+                        <td><span class="dc-label"><span class="dc-dot" :style="'background:' + fmt.dcColor(r.dc_id, theme)"></span><span x-text="fmt.dcName(r.dc_id)"></span></span></td>
+                        <td class="num" x-text="fmt.num(r.lines_high_risk_d28)"></td>
+                        <td class="num" x-text="fmt.gbp(r.projected_lost_sales_gbp_90, true)"></td>
+                        <td class="num" x-text="fmt.gbp(r.excess_value_gbp, true)"></td>
+                        <td class="num" x-text="fmt.gbp(r.obsolete_value_gbp, true)"></td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid three">
+            <div class="card">
+              <div class="card-head"><h2>Top stockout risks</h2><span class="sub">by projected lost sales, 90 days</span></div>
+              <div class="table-wrap">
+                <table class="data">
+                  <thead><tr><th>SKU</th><th>DC</th><th class="num">On hand</th><th class="num">Days of cover</th><th>Risk 28d</th><th class="num">Lost sales 90d</th></tr></thead>
+                  <tbody>
+                    <template x-for="r in (exec && exec.top_risks) || []" :key="r.sku + r.dc_id">
+                      <tr class="clickable" tabindex="0" @click="openDetail(r.sku, r.dc_id)" @keydown.enter="openDetail(r.sku, r.dc_id)">
+                        <td><div class="stack"><span x-text="r.product_name || r.sku"></span><span class="muted" x-text="r.sku"></span></div></td>
+                        <td><span class="dc-label"><span class="dc-dot" :style="'background:' + fmt.dcColor(r.dc_id, theme)"></span><span x-text="fmt.dcName(r.dc_id)"></span></span></td>
+                        <td class="num" x-text="fmt.num(r.on_hand)"></td>
+                        <td class="num" x-text="r.days_of_cover === null || r.days_of_cover === undefined ? '90+' : fmt.num(r.days_of_cover)"></td>
+                        <td><span class="risk" :class="fmt.riskLevel(r.stockout_prob_d28).cls"><span class="sw"></span><span x-text="fmt.pct(r.stockout_prob_d28, 0)"></span><span class="muted" x-text="fmt.riskLevel(r.stockout_prob_d28).label"></span></span></td>
+                        <td class="num" x-text="fmt.gbp(r.projected_lost_sales_gbp_90, true)"></td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+                <div class="empty" x-show="!((exec && exec.top_risks) || []).length"><div class="big">✓</div>No projected stockouts.</div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+              <div class="card">
+                <div class="card-head"><h2>Top recommended moves</h2><div class="spacer"></div><button class="btn sm" @click="go('moves')">All</button></div>
+                <div class="rec-list">
+                  <template x-for="(rec, i) in (exec && exec.top_recommendations) || []" :key="i">
+                    <div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)">
+                      <div style="flex:1;min-width:0">
+                        <div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" x-text="rec.product_name || rec.sku"></div>
+                        <div class="small ink-2"><span x-text="fmt.num(rec.units)"></span> units · <span x-text="fmt.dcName(rec.origin_dc_id)"></span> → <span x-text="fmt.dcName(rec.dest_dc_id)"></span> · <span x-text="rec.mode"></span></div>
+                      </div>
+                      <div class="num" style="text-align:right">
+                        <div style="font-weight:650;color:var(--success-ink)" x-text="'+' + fmt.gbp(rec.net_benefit_gbp, true)"></div>
+                        <div class="small muted">net benefit</div>
+                      </div>
+                      <button class="btn sm" @click="openRecInModal(rec)">Open</button>
+                    </div>
+                  </template>
+                  <div class="empty" x-show="!((exec && exec.top_recommendations) || []).length">No moves pass the cost rule right now.</div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-head"><h2>Awaiting approval</h2></div>
+                <template x-for="p in (exec && exec.pending) || []" :key="p.movement_id || p.order_id">
+                  <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)">
+                    <span class="tag" x-text="pendingKind(p) === 'factory_order' ? 'Order' : 'Move'"></span>
+                    <span style="flex:1;min-width:0;font-size:13px" x-text="pendingSummary(p)"></span>
+                    <span class="tag" x-show="p.source === 'Assistant'">Assistant</span>
+                    <button class="btn sm" @click="openConfirm(pendingKind(p), 'approve', p)">Review</button>
+                  </div>
+                </template>
+                <div class="empty" x-show="!((exec && exec.pending) || []).length">Nothing waiting.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= INVENTORY ================= -->
+      <section x-show="page === 'inventory'" aria-labelledby="h-inv" style="display:flex;flex-direction:column;gap:16px">
+        <h2 id="h-inv" class="sr-only">Inventory</h2>
+        <div class="filters">
+          <div class="field">
+            <label for="f-dc">Distribution centre</label>
+            <select id="f-dc" class="input" x-model="inv.dc" @change="loadInventory()">
+              <option value="">All DCs</option>
+              <template x-for="d in meta.dcs" :key="d.dc_id"><option :value="d.dc_id" x-text="d.dc_name || fmt.dcName(d.dc_id)"></option></template>
+            </select>
+          </div>
+          <div class="field grow">
+            <label for="f-q">Search</label>
+            <input id="f-q" class="input" type="search" placeholder="SKU or product name" x-model="inv.q" @input="invSearch()">
+          </div>
+          <div class="field">
+            <label for="f-risk">Risk</label>
+            <select id="f-risk" class="input" x-model="inv.risk" @change="loadInventory()">
+              <option value="">All lines</option>
+              <option value="high">High stockout risk (28d ≥ 50%)</option>
+              <option value="stockout">Projected lost sales</option>
+              <option value="excess">Excess stock</option>
+            </select>
+          </div>
+          <div class="small muted" style="padding-bottom:8px" x-text="invRows().length + ' lines'"></div>
+        </div>
+
+        <div class="card" style="padding:0">
+          <div class="card" x-show="inv.err" style="margin:16px;border-color:var(--s-critical)"><b>Could not load inventory.</b> <span x-text="inv.err"></span> <button class="btn sm" @click="loadInventory()">Retry</button></div>
+          <div x-show="inv.loading && !inv.rows.length" style="padding:16px">
+            <template x-for="i in 10" :key="i"><div class="skeleton skel-line"></div></template>
+          </div>
+          <div class="table-wrap scroll" style="border:0;max-height:calc(100vh - 250px)" x-show="inv.rows.length">
+            <table class="data">
+              <thead>
+                <tr>
+                  <template x-for="c in [
+                      {k:'product_name', l:'Product'}, {k:'dc_id', l:'DC'}, {k:'abc_class', l:'ABC'},
+                      {k:'on_hand', l:'On hand', n:1}, {k:'inbound_committed', l:'Inbound', n:1},
+                      {k:'projected_on_hand_d28', l:'Proj. d28', n:1}, {k:'days_of_cover', l:'Days cover', n:1},
+                      {k:'weeks_of_supply', l:'WOS', n:1}, {k:'stockout_prob_d14', l:'Risk 14d'}, {k:'stockout_prob_d28', l:'Risk 28d'},
+                      {k:'projected_lost_sales_gbp_90', l:'Lost sales 90d', n:1}, {k:'excess_value_gbp', l:'Excess', n:1}]" :key="c.k">
+                    <th class="sortable" :class="c.n ? 'num' : ''" @click="sortBy(c.k)" @keydown.enter="sortBy(c.k)" tabindex="0" :aria-sort="ariaSort(c.k)">
+                      <span x-text="c.l"></span><span class="arrow" x-text="sortArrow(c.k)"></span>
+                    </th>
+                  </template>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="r in invRows()" :key="r.sku + '|' + r.dc_id">
+                  <tr class="clickable" tabindex="0" @click="openDetail(r.sku, r.dc_id)" @keydown.enter="openDetail(r.sku, r.dc_id)">
+                    <td><div class="stack"><span x-text="r.product_name || r.sku"></span><span class="muted"><span x-text="r.sku"></span><span x-show="r.lifecycle_status && r.lifecycle_status !== 'Active'"> · <span x-text="r.lifecycle_status"></span></span></span></div></td>
+                    <td><span class="dc-label"><span class="dc-dot" :style="'background:' + fmt.dcColor(r.dc_id, theme)"></span><span x-text="fmt.dcName(r.dc_id)"></span></span></td>
+                    <td><span class="tag" x-text="r.abc_class || '–'"></span></td>
+                    <td class="num" x-text="fmt.num(r.on_hand)"></td>
+                    <td class="num" x-text="fmt.num(r.inbound_committed)"></td>
+                    <td class="num" x-text="fmt.num(r.projected_on_hand_d28)"></td>
+                    <td class="num" x-text="r.days_of_cover === null || r.days_of_cover === undefined ? '90+' : fmt.num(r.days_of_cover)"></td>
+                    <td class="num" x-text="fmt.num(r.weeks_of_supply, 1)"></td>
+                    <td><span class="risk" :class="fmt.riskLevel(r.stockout_prob_d14).cls" :title="fmt.riskLevel(r.stockout_prob_d14).label"><span class="sw"></span><span x-text="fmt.pct(r.stockout_prob_d14, 0)"></span></span></td>
+                    <td><span class="risk" :class="fmt.riskLevel(r.stockout_prob_d28).cls"><span class="sw"></span><span x-text="fmt.pct(r.stockout_prob_d28, 0)"></span><span class="muted" x-text="fmt.riskLevel(r.stockout_prob_d28).label"></span></span></td>
+                    <td class="num" x-text="Number(r.projected_lost_sales_gbp_90) > 0 ? fmt.gbp(r.projected_lost_sales_gbp_90) : '–'"></td>
+                    <td class="num" x-text="Number(r.excess_value_gbp) > 0 ? fmt.gbp(r.excess_value_gbp) : '–'"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+          <div class="empty" x-show="!inv.loading && !inv.err && !invRows().length"><div class="big">∅</div>No lines match these filters.</div>
+        </div>
+      </section>
+
+      <!-- ================= STOCK MOVES ================= -->
+      <section x-show="page === 'moves'" aria-labelledby="h-moves" style="display:flex;flex-direction:column;gap:24px">
+        <h2 id="h-moves" class="sr-only">Stock moves</h2>
+        <div class="card">
+          <div class="card-head">
+            <h2>Recommended moves</h2>
+            <span class="sub">cost of logistics + tariffs + lost sales created &lt; lost sales avoided · scenario <b x-text="scenario"></b></span>
+            <div class="spacer"></div>
+            <button class="btn primary" @click="openMove()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New move
+            </button>
+          </div>
+          <div class="card" x-show="recs.err" style="border-color:var(--s-critical)"><b>Could not load recommendations.</b> <span x-text="recs.err"></span> <button class="btn sm" @click="loadRecs()">Retry</button></div>
+          <div x-show="recs.loading && !recs.movements.length"><template x-for="i in 3" :key="i"><div class="skeleton" style="height:76px;margin-bottom:12px"></div></template></div>
+          <div class="rec-list">
+            <template x-for="(rec, i) in recs.movements" :key="rec.sku + rec.origin_dc_id + rec.dest_dc_id + rec.mode">
+              <div class="rec">
+                <div style="min-width:0">
+                  <div class="title" x-text="rec.product_name || rec.sku"></div>
+                  <div class="lane">
+                    <span class="nowrap"><span x-text="fmt.num(rec.units)"></span> units</span>
+                    <span class="dc-label"><span class="dc-dot" :style="'background:' + fmt.dcColor(rec.origin_dc_id, theme)"></span><span x-text="fmt.dcName(rec.origin_dc_id)"></span></span>
+                    <span class="arrow">→</span>
+                    <span class="dc-label"><span class="dc-dot" :style="'background:' + fmt.dcColor(rec.dest_dc_id, theme)"></span><span x-text="fmt.dcName(rec.dest_dc_id)"></span></span>
+                    <span class="tag" x-text="rec.mode"></span>
+                  </div>
+                  <div class="small muted">Ships <span x-text="fmt.shortDate(rec.ship_date)"></span> · arrives <span x-text="fmt.shortDate(rec.eta)"></span><span x-show="rec.dest_stockout_date"> · stockout projected <span x-text="fmt.shortDate(rec.dest_stockout_date)"></span></span></div>
+                </div>
+                <div class="econ">
+                  <div class="cell"><span class="k">Avoided</span><span class="v good" x-text="fmt.gbp(rec.lost_sales_avoided_gbp)"></span></div>
+                  <div class="cell"><span class="k">Created</span><span class="v" :class="Number(rec.lost_sales_created_gbp) > 0 ? 'bad' : ''" x-text="fmt.gbp(rec.lost_sales_created_gbp || 0)"></span></div>
+                  <div class="cell"><span class="k">Move cost</span><span class="v" x-text="fmt.gbp(rec.cost && rec.cost.total)"></span></div>
+                  <div class="cell"><span class="k">Net benefit</span><span class="v good" x-text="fmt.gbp(rec.net_benefit_gbp)"></span></div>
+                </div>
+                <div class="row-actions">
+                  <button class="btn sm ghost" @click="recs.expanded = recs.expanded === i ? -1 : i" :aria-expanded="recs.expanded === i">Breakdown</button>
+                  <button class="btn sm" @click="openRecInModal(rec)">Adjust</button>
+                  <button class="btn sm primary" @click="createFromRec(rec, i)" :disabled="recs.creating === i">
+                    <span x-show="recs.creating === i" class="spinner"></span>Create proposal
+                  </button>
+                </div>
+                <div class="breakdown" x-show="recs.expanded === i">
+                  <span>Freight <b x-text="fmt.gbp(rec.cost && rec.cost.freight)"></b></span>
+                  <span>Handling <b x-text="fmt.gbp(rec.cost && rec.cost.handling)"></b></span>
+                  <span>Insurance <b x-text="fmt.gbp(rec.cost && rec.cost.insurance)"></b></span>
+                  <span>Net duty (tariff − drawback) <b x-text="fmt.gbp(rec.cost && rec.cost.net_duty)"></b></span>
+                  <span>Fixed per move <b x-text="fmt.gbp(rec.cost && rec.cost.fixed)"></b></span>
+                  <span class="ink-2" style="flex-basis:100%" x-show="rec.rationale" x-text="rec.rationale"></span>
+                </div>
+              </div>
+            </template>
+            <div class="empty" x-show="!recs.loading && !recs.err && !recs.movements.length"><div class="big">✓</div>No move currently pays for itself under this scenario.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Movements</h2>
+            <div class="spacer"></div>
+            <div class="segmented" role="group" aria-label="Filter by status">
+              <button type="button" :aria-pressed="moves.status === ''" @click="setMoveStatus('')">All</button>
+              <template x-for="s in STATUSES" :key="s"><button type="button" :aria-pressed="moves.status === s" @click="setMoveStatus(s)" x-text="s"></button></template>
+            </div>
+          </div>
+          <div class="card" x-show="moves.err" style="border-color:var(--s-critical)"><b>Could not load movements.</b> <span x-text="moves.err"></span></div>
+          <div class="table-wrap scroll" x-show="moves.rows.length">
+            <table class="data">
+              <thead><tr><th>ID</th><th>Product</th><th>Lane</th><th>Mode</th><th class="num">Units</th><th>Ship → ETA</th><th class="num">Cost</th><th class="num">Net benefit</th><th>Status</th><th>Proposed by</th><th></th></tr></thead>
+              <tbody>
+                <template x-for="r in moves.rows" :key="r.movement_id">
+                  <tr>
+                    <td class="small muted nowrap" x-text="r.movement_id"></td>
+                    <td><div class="stack"><span x-text="r.product_name || r.sku"></span><span class="muted" x-text="r.sku"></span></div></td>
+                    <td class="nowrap"><span class="dc-label"><span class="dc-dot" :style="'background:' + fmt.dcColor(r.origin_dc_id, theme)"></span><span x-text="fmt.dcName(r.origin_dc_id)"></span></span> → <span class="dc-label"><span class="dc-dot" :style="'background:' + fmt.dcColor(r.dest_dc_id, theme)"></span><span x-text="fmt.dcName(r.dest_dc_id)"></span></span></td>
+                    <td x-text="r.mode"></td>
+                    <td class="num" x-text="fmt.num(r.units)"></td>
+                    <td class="nowrap small"><span x-text="fmt.shortDate(r.ship_date)"></span> → <span x-text="fmt.shortDate(r.eta)"></span></td>
+                    <td class="num" x-text="fmt.gbp(r.est_total_cost_gbp)"></td>
+                    <td class="num" :style="Number(r.net_benefit_gbp) > 0 ? 'color:var(--success-ink)' : (Number(r.net_benefit_gbp) < 0 ? 'color:var(--s-critical)' : '')" x-text="fmt.gbp(r.net_benefit_gbp)"></td>
+                    <td><span class="pill" :class="fmt.status(r.status).cls"><span class="ic" x-text="fmt.status(r.status).icon" aria-hidden="true"></span><span x-text="r.status"></span></span></td>
+                    <td class="small"><div class="stack"><span x-text="r.proposed_by"></span><span class="muted" x-show="r.approved_by">approved by <span x-text="r.approved_by"></span></span></div></td>
+                    <td>
+                      <div class="row-actions">
+                        <template x-for="a in moveActions(r)" :key="a">
+                          <button class="btn sm" :class="a === 'approve' ? 'primary' : (a === 'reject' || a === 'delete' || a === 'cancel' ? 'danger' : '')" @click="moveAction(r, a)"
+                                  x-text="{edit:'Edit', approve:'Approve', reject:'Reject', delete:'Delete', transit:'Mark in transit', received:'Mark received', cancel:'Cancel'}[a]"></button>
+                        </template>
+                      </div>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+          <div x-show="moves.loading && !moves.rows.length"><template x-for="i in 4" :key="i"><div class="skeleton skel-line"></div></template></div>
+          <div class="empty" x-show="!moves.loading && !moves.err && !moves.rows.length"><div class="big">⇄</div>No movements yet. Create one from a recommendation or with “New move”.</div>
+        </div>
+      </section>
+
+      <!-- ================= FACTORY ORDERS ================= -->
+      <section x-show="page === 'orders'" aria-labelledby="h-orders" style="display:flex;flex-direction:column;gap:24px">
+        <h2 id="h-orders" class="sr-only">Factory orders</h2>
+        <div class="card">
+          <div class="card-head">
+            <h2>Factory orders</h2>
+            <span class="sub">approved orders count as committed supply on their promised date</span>
+            <div class="spacer"></div>
+            <div class="segmented" role="group" aria-label="Filter by status">
+              <button type="button" :aria-pressed="fos.status === ''" @click="setFoStatus('')">All</button>
+              <template x-for="s in ['Proposed', 'Approved', 'Received', 'Rejected', 'Cancelled']" :key="s"><button type="button" :aria-pressed="fos.status === s" @click="setFoStatus(s)" x-text="s"></button></template>
+            </div>
+            <button class="btn primary" @click="openFo()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New factory order
+            </button>
+          </div>
+          <div class="card" x-show="fos.err" style="border-color:var(--s-critical)"><b>Could not load factory orders.</b> <span x-text="fos.err"></span></div>
+          <div class="table-wrap scroll" x-show="fos.rows.length">
+            <table class="data">
+              <thead><tr><th>ID</th><th>Product</th><th>DC</th><th>Supplier</th><th class="num">Units</th><th class="num">Value</th><th>Ordered</th><th class="num">Lead time</th><th>Promised</th><th>Status</th><th>Proposed by</th><th></th></tr></thead>
+              <tbody>
+                <template x-for="r in fos.rows" :key="r.order_id">
+                  <tr>
+                    <td class="small muted nowrap" x-text="r.order_id"></td>
+                    <td><div class="stack"><span x-text="r.product_name || r.sku"></span><span class="muted" x-text="r.sku"></span></div></td>
+                    <td><span class="dc-label"><span class="dc-dot" :style="'background:' + fmt.dcColor(r.dc_id, theme)"></span><span x-text="fmt.dcName(r.dc_id)"></span></span></td>
+                    <td class="small" x-text="r.supplier_name || supplierName(r.supplier_id)"></td>
+                    <td class="num" x-text="fmt.num(r.units)"></td>
+                    <td class="num" x-text="fmt.gbp(Number(r.units || 0) * Number(r.unit_cost_gbp || 0))"></td>
+                    <td class="small nowrap" x-text="fmt.shortDate(r.order_date)"></td>
+                    <td class="num" x-text="fmt.num(r.lead_time_days) + ' d'"></td>
+                    <td class="small nowrap" x-text="fmt.shortDate(r.promised_date)"></td>
+                    <td><span class="pill" :class="fmt.status(r.status).cls"><span class="ic" x-text="fmt.status(r.status).icon" aria-hidden="true"></span><span x-text="r.status"></span></span></td>
+                    <td class="small"><div class="stack"><span x-text="r.proposed_by"></span><span class="muted" x-show="r.approved_by">approved by <span x-text="r.approved_by"></span></span></div></td>
+                    <td>
+                      <div class="row-actions">
+                        <template x-for="a in foActions(r)" :key="a">
+                          <button class="btn sm" :class="a === 'approve' ? 'primary' : (a === 'reject' || a === 'delete' || a === 'cancel' ? 'danger' : '')" @click="foAction(r, a)"
+                                  x-text="{edit:'Edit', approve:'Approve', reject:'Reject', delete:'Delete', received:'Mark received', cancel:'Cancel'}[a]"></button>
+                        </template>
+                      </div>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+          <div x-show="fos.loading && !fos.rows.length"><template x-for="i in 4" :key="i"><div class="skeleton skel-line"></div></template></div>
+          <div class="empty" x-show="!fos.loading && !fos.err && !fos.rows.length"><div class="big">🏭</div>No factory orders yet.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Suggested factory orders</h2><span class="sub">where moves cannot cover projected lost sales</span></div>
+          <div class="table-wrap" x-show="recs.factory_orders.length">
+            <table class="data">
+              <thead><tr><th>Product</th><th>DC</th><th>Supplier</th><th class="num">Units</th><th class="num">Lead time</th><th>Arrives</th><th class="num">Lost sales avoided</th><th class="num">Order value</th><th></th></tr></thead>
+              <tbody>
+                <template x-for="(r, i) in recs.factory_orders" :key="r.sku + r.dc_id">
+                  <tr>
+                    <td><div class="stack"><span x-text="r.product_name || r.sku"></span><span class="muted" x-text="r.sku"></span></div></td>
+                    <td><span class="dc-label"><span class="dc-dot" :style="'background:' + fmt.dcColor(r.dc_id, theme)"></span><span x-text="fmt.dcName(r.dc_id)"></span></span></td>
+                    <td class="small" x-text="supplierName(r.supplier_id)"></td>
+                    <td class="num" x-text="fmt.num(r.units)"></td>
+                    <td class="num" x-text="fmt.num(r.lead_time_days) + ' d'"></td>
+                    <td class="small nowrap">
+                      <span x-text="fmt.shortDate(r.eta)"></span>
+                      <span class="risk serious" x-show="r.arrives_after_stockout" title="Arrives after the projected stockout"><span class="ic">▲</span>after stockout</span>
+                    </td>
+                    <td class="num" x-text="fmt.gbp(r.lost_sales_avoided_gbp)"></td>
+                    <td class="num" x-text="fmt.gbp(r.order_value_gbp)"></td>
+                    <td><div class="row-actions">
+                      <button class="btn sm" @click="openFo({sku: r.sku, product_name: r.product_name, dc_id: r.dc_id, supplier_id: r.supplier_id || '', units: r.units, lead_time_days: r.lead_time_days, notes: r.rationale || ''})">Adjust</button>
+                      <button class="btn sm primary" @click="createFoFromRec(r, i)" :disabled="recs.creating === 1000 + i">Create proposal</button>
+                    </div></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+          <div class="empty" x-show="!recs.loading && !recs.factory_orders.length">No factory orders suggested.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ================= SKU detail drawer ================= -->
+  <template x-if="detail.open">
+    <div>
+      <div class="scrim" @click="closeDetail()"></div>
+      <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="detail-title" x-ref="detailDrawer" @keydown.tab="trap($event, 'detailDrawer')">
+        <div class="drawer-head">
+          <div style="min-width:0">
+            <h2 id="detail-title" x-text="detailProduct().product_name || detail.sku"></h2>
+            <div class="small muted" x-text="detail.sku"></div>
+          </div>
+          <div class="spacer"></div>
+          <button class="btn" @click="proposeMoveFromDetail()">Propose move</button>
+          <button class="btn" @click="proposeFoFromDetail()">Propose factory order</button>
+          <button class="btn icon-btn ghost" @click="closeDetail()" aria-label="Close">✕</button>
+        </div>
+        <div class="drawer-body">
+          <div x-show="detail.loading && !detail.data"><div class="skeleton skel-chart"></div><div class="skeleton skel-line"></div><div class="skeleton skel-line"></div></div>
+          <div class="card" x-show="detail.err" style="border-color:var(--s-critical)"><b>Could not load this SKU.</b> <span x-text="detail.err"></span></div>
+          <div x-show="detail.data" style="display:flex;flex-direction:column;gap:16px">
+            <div>
+              <h3 class="section-title">Projected on hand by DC · committed supply</h3>
+              <div id="ch-detail" class="chart tall" role="img" aria-label="Projected on hand per DC with inbound arrivals"></div>
+              <div class="small muted">▲ markers show inbound arrivals (open POs, approved factory orders and stock moves).</div>
+            </div>
+            <div>
+              <h3 class="section-title">Positions</h3>
+              <div class="table-wrap">
+                <table class="data">
+                  <thead><tr><th>DC</th><th class="num">On hand</th><th class="num">Inbound</th><th class="num">Days cover</th><th>Risk 28d</th><th class="num">Lost sales 90d</th><th class="num">Excess</th></tr></thead>
+                  <tbody>
+                    <template x-for="p in detailPositions()" :key="p.dc_id">
+                      <tr :style="p.dc_id === detail.dc ? 'background:var(--accent-wash)' : ''">
+                        <td><span class="dc-label"><span class="dc-dot" :style="'background:' + fmt.dcColor(p.dc_id, theme)"></span><span x-text="fmt.dcName(p.dc_id)"></span></span></td>
+                        <td class="num" x-text="fmt.num(p.on_hand)"></td>
+                        <td class="num" x-text="fmt.num(p.inbound_committed)"></td>
+                        <td class="num" x-text="p.days_of_cover === null || p.days_of_cover === undefined ? '90+' : fmt.num(p.days_of_cover)"></td>
+                        <td><span class="risk" :class="fmt.riskLevel(p.stockout_prob_d28).cls"><span class="sw"></span><span x-text="fmt.pct(p.stockout_prob_d28, 0)"></span></span></td>
+                        <td class="num" x-text="fmt.gbp(p.projected_lost_sales_gbp_90)"></td>
+                        <td class="num" x-text="fmt.gbp(p.excess_value_gbp)"></td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <template x-for="block in [
+                {t:'Open factory POs', rows: detailOpenPos(), pref:['po_id','dc_id','supplier_id','qty_open','promised_date']},
+                {t:'Hub factory orders', rows: detailOrders(), pref:['order_id','dc_id','units','promised_date','status']},
+                {t:'Hub stock moves', rows: detailMoves(), pref:['movement_id','origin_dc_id','dest_dc_id','mode','units','eta','status']},
+                {t:'Lane cost options', rows: detailLanes(), pref:['origin_dc_id','dest_dc_id','mode','transit_days_mean','variable_cost_per_unit_gbp','fixed_cost_per_move_total_gbp','net_duty_per_unit_gbp']}]" :key="block.t">
+              <div>
+                <h3 class="section-title" x-text="block.t"></h3>
+                <div class="table-wrap" x-show="block.rows.length" style="max-height:240px">
+                  <table class="data">
+                    <thead><tr><template x-for="c in cols(block.rows, block.pref)" :key="c"><th x-text="label(c)"></th></template></tr></thead>
+                    <tbody>
+                      <template x-for="(r, ri) in block.rows" :key="ri">
+                        <tr><template x-for="c in cols(block.rows, block.pref)" :key="c">
+                          <td :class="typeof r[c] === 'number' ? 'num' : ''" x-text="c.endsWith('dc_id') ? fmt.dcName(r[c]) : fmt.cell(r[c])"></td>
+                        </template></tr>
+                      </template>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="small muted" x-show="!block.rows.length">None.</div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- ================= movement modal ================= -->
+  <template x-if="mv.open">
+    <div class="modal-wrap" @click.self="closeMove()">
+      <div class="scrim" @click="closeMove()" style="z-index:-1"></div>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mv-title" x-ref="mvModal" @keydown.tab="trap($event, 'mvModal')">
+        <div class="modal-head">
+          <h2 id="mv-title" x-text="mv.mode === 'edit' ? 'Edit proposal ' + mv.id : 'Propose a stock move'"></h2>
+          <div style="flex:1"></div>
+          <button class="btn icon-btn ghost" @click="closeMove()" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="field span-2 combo">
+              <label for="mv-sku">Product</label>
+              <input id="mv-sku" class="input" autocomplete="off" placeholder="Search SKU or product" autofocus
+                     x-model="mv.picker.query" @input="pickerSearch('mv')" @keydown="pickerKey('mv', $event)" @focus="mv.picker.open = mv.picker.results.length > 0"
+                     @blur="setTimeout(() => mv.picker.open = false, 150)" :disabled="mv.mode === 'edit'" role="combobox" :aria-expanded="mv.picker.open">
+              <div class="combo-list" x-show="mv.picker.open && (mv.picker.results.length || mv.picker.loading)" role="listbox">
+                <div class="small muted" style="padding:6px 8px" x-show="mv.picker.loading">Searching…</div>
+                <template x-for="(p, i) in mv.picker.results" :key="p.sku">
+                  <button type="button" role="option" :class="i === mv.picker.active ? 'active' : ''" @mousedown.prevent="pickProduct('mv', p)">
+                    <span class="sku" x-text="p.sku"></span><span x-text="p.product_name"></span><span class="muted small" style="margin-left:auto" x-text="p.faction_abbrev || p.game_system"></span>
+                  </button>
+                </template>
+              </div>
+            </div>
+            <div class="field">
+              <label for="mv-origin">From DC</label>
+              <select id="mv-origin" class="input" x-model="mv.form.origin_dc_id" @change="scheduleEvaluate()" :disabled="mv.mode === 'edit'">
+                <option value="">Select…</option>
+                <template x-for="d in meta.dcs" :key="d.dc_id"><option :value="d.dc_id" x-text="d.dc_name || fmt.dcName(d.dc_id)" :selected="d.dc_id === mv.form.origin_dc_id"></option></template>
+              </select>
+            </div>
+            <div class="field">
+              <label for="mv-dest">To DC</label>
+              <select id="mv-dest" class="input" x-model="mv.form.dest_dc_id" @change="scheduleEvaluate()" :disabled="mv.mode === 'edit'">
+                <option value="">Select…</option>
+                <template x-for="d in meta.dcs.filter(d => d.dc_id !== mv.form.origin_dc_id)" :key="d.dc_id"><option :value="d.dc_id" x-text="d.dc_name || fmt.dcName(d.dc_id)" :selected="d.dc_id === mv.form.dest_dc_id"></option></template>
+              </select>
+            </div>
+            <div class="field">
+              <label for="mv-mode">Mode</label>
+              <select id="mv-mode" class="input" x-model="mv.form.mode" @change="scheduleEvaluate()">
+                <template x-for="m in meta.modes" :key="m"><option :value="m" x-text="m" :selected="m === mv.form.mode"></option></template>
+              </select>
+            </div>
+            <div class="field">
+              <label for="mv-units">Units</label>
+              <input id="mv-units" class="input num" type="number" min="1" :step="mv.form.case_pack || 1" x-model.number="mv.form.units" @input="scheduleEvaluate()" style="text-align:left">
+              <span class="small muted" x-text="casePackHint(mv.form)"></span>
+            </div>
+            <div class="field">
+              <label for="mv-ship">Ship date</label>
+              <input id="mv-ship" class="input" type="date" x-model="mv.form.ship_date" @change="scheduleEvaluate()">
+            </div>
+            <div class="field">
+              <label for="mv-scen">Tariff scenario</label>
+              <select id="mv-scen" class="input" x-model="mv.form.scenario" @change="scheduleEvaluate()">
+                <template x-for="s in meta.scenarios" :key="s"><option :value="s" x-text="s" :selected="s === mv.form.scenario"></option></template>
+              </select>
+            </div>
+            <div class="field span-2">
+              <label for="mv-notes">Notes</label>
+              <textarea id="mv-notes" class="input" x-model="mv.form.notes" placeholder="Why this move?"></textarea>
+            </div>
+          </div>
+
+          <div class="econ-panel" aria-live="polite">
+            <div style="display:flex;align-items:center;gap:8px">
+              <b>Economics</b>
+              <span class="spinner" x-show="mv.evaluating"></span>
+              <span class="small muted" x-show="!mvReady()">Pick a product, both DCs, a mode and units to evaluate.</span>
+            </div>
+            <div class="small" style="color:var(--s-critical)" x-show="mv.evalErr" x-text="mv.evalErr"></div>
+            <template x-if="mv.econ">
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <div class="econ-row"><span>Freight</span><b x-text="fmt.gbp(mv.econ.freight)"></b></div>
+                <div class="econ-row"><span>Handling</span><b x-text="fmt.gbp(mv.econ.handling)"></b></div>
+                <div class="econ-row"><span>Insurance</span><b x-text="fmt.gbp(mv.econ.insurance)"></b></div>
+                <div class="econ-row"><span>Net duty (tariff − drawback)</span><b x-text="fmt.gbp(mv.econ.net_duty)"></b></div>
+                <div class="econ-row"><span>Fixed cost per move</span><b x-text="fmt.gbp(mv.econ.fixed)"></b></div>
+                <div class="econ-row total"><span>Total move cost</span><b x-text="fmt.gbp(mv.econ.total)"></b></div>
+                <div class="econ-row"><span>Lost sales avoided at destination</span><b style="color:var(--success-ink)" x-text="fmt.gbp(mv.econ.avoided)"></b></div>
+                <div class="econ-row"><span>Lost sales created at origin</span><b :style="mv.econ.created > 0 ? 'color:var(--s-critical)' : ''" x-text="fmt.gbp(mv.econ.created || 0)"></b></div>
+                <div class="econ-row total"><span>Net benefit</span><b :style="mv.econ.net > 0 ? 'color:var(--success-ink)' : 'color:var(--s-critical)'" x-text="fmt.gbp(mv.econ.net)"></b></div>
+                <div class="small muted" x-show="mv.evalResult && mv.evalResult.eta">Arrives <span x-text="fmt.date(mv.evalResult && mv.evalResult.eta)"></span><span x-show="mv.evalResult && mv.evalResult.dest_stockout_date"> · destination stockout projected <span x-text="fmt.date(mv.evalResult && mv.evalResult.dest_stockout_date)"></span></span></div>
+                <div class="rule" :class="ruleOk(mv.econ) ? 'ok' : 'fail'">
+                  <span class="ic" x-text="ruleOk(mv.econ) ? '✓' : '✕'" aria-hidden="true"></span>
+                  <span x-text="ruleText(mv.econ)"></span>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <span class="small muted">Saved as <b>Proposed</b>. Approval is a separate, human step.</span>
+          <div class="spacer"></div>
+          <button class="btn" @click="closeMove()">Cancel</button>
+          <button class="btn primary" @click="saveMove()" :disabled="!mvReady() || mv.saving">
+            <span class="spinner" x-show="mv.saving"></span><span x-text="mv.mode === 'edit' ? 'Save changes' : 'Create proposal'"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- ================= factory order modal ================= -->
+  <template x-if="fo.open">
+    <div class="modal-wrap" @click.self="closeFo()">
+      <div class="scrim" @click="closeFo()" style="z-index:-1"></div>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="fo-title" x-ref="foModal" @keydown.tab="trap($event, 'foModal')">
+        <div class="modal-head">
+          <h2 id="fo-title" x-text="fo.saved ? 'Saved - projected effect' : (fo.mode === 'edit' ? 'Edit factory order ' + fo.id : 'New factory order')"></h2>
+          <div style="flex:1"></div>
+          <button class="btn icon-btn ghost" @click="closeFo()" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body" x-show="!fo.saved">
+          <div class="form-grid">
+            <div class="field span-2 combo">
+              <label for="fo-sku">Product</label>
+              <input id="fo-sku" class="input" autocomplete="off" placeholder="Search SKU or product" autofocus
+                     x-model="fo.picker.query" @input="pickerSearch('fo')" @keydown="pickerKey('fo', $event)" @focus="fo.picker.open = fo.picker.results.length > 0"
+                     @blur="setTimeout(() => fo.picker.open = false, 150)" :disabled="fo.mode === 'edit'" role="combobox" :aria-expanded="fo.picker.open">
+              <div class="combo-list" x-show="fo.picker.open && (fo.picker.results.length || fo.picker.loading)" role="listbox">
+                <div class="small muted" style="padding:6px 8px" x-show="fo.picker.loading">Searching…</div>
+                <template x-for="(p, i) in fo.picker.results" :key="p.sku">
+                  <button type="button" role="option" :class="i === fo.picker.active ? 'active' : ''" @mousedown.prevent="pickProduct('fo', p)">
+                    <span class="sku" x-text="p.sku"></span><span x-text="p.product_name"></span><span class="muted small" style="margin-left:auto" x-text="fmt.gbp(p.unit_cost_gbp) + ' / unit'"></span>
+                  </button>
+                </template>
+              </div>
+            </div>
+            <div class="field">
+              <label for="fo-dc">Deliver to DC</label>
+              <select id="fo-dc" class="input" x-model="fo.form.dc_id" :disabled="fo.mode === 'edit'">
+                <option value="">Select…</option>
+                <template x-for="d in meta.dcs" :key="d.dc_id"><option :value="d.dc_id" x-text="d.dc_name || fmt.dcName(d.dc_id)" :selected="d.dc_id === fo.form.dc_id"></option></template>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fo-sup">Supplier</label>
+              <select id="fo-sup" class="input" x-model="fo.form.supplier_id">
+                <option value="">Default for this SKU</option>
+                <template x-for="s in meta.suppliers" :key="s.supplier_id"><option :value="s.supplier_id" :selected="s.supplier_id === fo.form.supplier_id" x-text="s.supplier_name + (s.quoted_lead_time_days ? ' · quoted ' + s.quoted_lead_time_days + ' d' : '')"></option></template>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fo-units">Units</label>
+              <input id="fo-units" class="input" type="number" min="1" :step="fo.form.case_pack || 1" x-model.number="fo.form.units">
+              <span class="small muted" x-text="casePackHint(fo.form)"></span>
+            </div>
+            <div class="field">
+              <label for="fo-lt">Lead time (days)</label>
+              <input id="fo-lt" class="input" type="number" min="1" step="1" placeholder="Default from supplier history" x-model.number="fo.form.lead_time_days" @input="syncPromised()">
+            </div>
+            <div class="field">
+              <label for="fo-od">Order date</label>
+              <input id="fo-od" class="input" type="date" x-model="fo.form.order_date" @change="syncPromised()">
+            </div>
+            <div class="field">
+              <label for="fo-pd">Promised date</label>
+              <input id="fo-pd" class="input" type="date" x-model="fo.form.promised_date" @change="onPromisedEdit()">
+              <span class="small muted">
+                <span x-show="!fo.form.promisedManual">Order date + lead time</span>
+                <span x-show="fo.form.promisedManual">Edited · <a href="#" @click.prevent="resetPromised()">recalculate</a></span>
+              </span>
+            </div>
+            <div class="field span-2">
+              <label for="fo-notes">Notes</label>
+              <textarea id="fo-notes" class="input" x-model="fo.form.notes"></textarea>
+            </div>
+          </div>
+          <div class="small muted">Saved as <b>Proposed</b>. An approved order counts as committed supply at the DC on its promised date.</div>
+        </div>
+        <div class="modal-body" x-show="fo.saved">
+          <div class="kv" x-show="fo.effect && fo.effect.position">
+            <div><div class="k">On hand</div><div class="v" x-text="fmt.num(fo.effect && fo.effect.position && fo.effect.position.on_hand)"></div></div>
+            <div><div class="k">Days of cover</div><div class="v" x-text="fo.effect && fo.effect.position && (fo.effect.position.days_of_cover === null || fo.effect.position.days_of_cover === undefined) ? '90+' : fmt.num(fo.effect && fo.effect.position && fo.effect.position.days_of_cover)"></div></div>
+            <div><div class="k">Risk 28d</div><div class="v" x-text="fmt.pct(fo.effect && fo.effect.position && fo.effect.position.stockout_prob_d28, 0)"></div></div>
+            <div><div class="k">Lost sales 90d</div><div class="v" x-text="fmt.gbp(fo.effect && fo.effect.position && fo.effect.position.projected_lost_sales_gbp_90)"></div></div>
+          </div>
+          <div class="skeleton skel-chart" x-show="fo.effectLoading"></div>
+          <div class="small" style="color:var(--s-critical)" x-show="fo.effect && fo.effect.error" x-text="fo.effect && fo.effect.error"></div>
+          <div id="ch-fo-effect" class="chart" x-show="!fo.effectLoading" role="img" aria-label="Projected on hand at the DC"></div>
+          <div class="small muted">Projected on hand at <b x-text="fmt.dcName(fo.saved && fo.saved.dc_id)"></b> from committed supply. The dashed line marks when this order arrives; it is included in the projection once it is <b>Approved</b>.</div>
+        </div>
+        <div class="modal-foot">
+          <template x-if="!fo.saved">
+            <div style="display:flex;gap:8px;width:100%;justify-content:flex-end">
+              <button class="btn" @click="closeFo()">Cancel</button>
+              <button class="btn primary" @click="saveFo()" :disabled="!foReady() || fo.saving"><span class="spinner" x-show="fo.saving"></span><span x-text="fo.mode === 'edit' ? 'Save changes' : 'Create proposal'"></span></button>
+            </div>
+          </template>
+          <template x-if="fo.saved"><button class="btn primary" @click="closeFo()">Done</button></template>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- ================= confirmation modal (approve / reject / cancel / delete) ================= -->
+  <template x-if="confirm.open">
+    <div class="modal-wrap" style="z-index:65" @click.self="closeConfirm()">
+      <div class="scrim" @click="closeConfirm()" style="z-index:-1"></div>
+      <div class="modal sm" role="alertdialog" aria-modal="true" aria-labelledby="cf-title" x-ref="confirmModal" @keydown.tab="trap($event, 'confirmModal')">
+        <div class="modal-head"><h2 id="cf-title" x-text="confirmTitle()"></h2></div>
+        <div class="modal-body">
+          <div class="kv" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+            <div><div class="k">ID</div><div class="v" x-text="confirm.record.movement_id || confirm.record.order_id"></div></div>
+            <div><div class="k">Product</div><div class="v" x-text="confirm.record.product_name || confirm.record.sku"></div></div>
+            <template x-if="confirm.kind === 'movement'">
+              <div><div class="k">Lane</div><div class="v"><span x-text="fmt.dcName(confirm.record.origin_dc_id)"></span> → <span x-text="fmt.dcName(confirm.record.dest_dc_id)"></span> · <span x-text="confirm.record.mode"></span></div></div>
+            </template>
+            <template x-if="confirm.kind === 'factory_order'">
+              <div><div class="k">Deliver to</div><div class="v" x-text="fmt.dcName(confirm.record.dc_id)"></div></div>
+            </template>
+            <div><div class="k">Units</div><div class="v" x-text="fmt.num(confirm.record.units)"></div></div>
+            <template x-if="confirm.kind === 'movement'">
+              <div><div class="k">Ship → ETA</div><div class="v"><span x-text="fmt.shortDate(confirm.record.ship_date)"></span> → <span x-text="fmt.shortDate(confirm.record.eta)"></span></div></div>
+            </template>
+            <template x-if="confirm.kind === 'factory_order'">
+              <div><div class="k">Promised</div><div class="v"><span x-text="fmt.date(confirm.record.promised_date)"></span> (<span x-text="fmt.num(confirm.record.lead_time_days)"></span> d)</div></div>
+            </template>
+            <template x-if="confirm.kind === 'factory_order'">
+              <div><div class="k">Order value</div><div class="v" x-text="fmt.gbp(Number(confirm.record.units || 0) * Number(confirm.record.unit_cost_gbp || 0))"></div></div>
+            </template>
+            <div><div class="k">Proposed by</div><div class="v" x-text="confirm.record.proposed_by || '–'"></div></div>
+          </div>
+          <template x-if="confirm.kind === 'movement'">
+            <div class="econ-panel">
+              <template x-if="confirm.econ">
+                <div style="display:flex;flex-direction:column;gap:6px">
+                  <div class="econ-row"><span>Total move cost (freight, handling, insurance, net duty, fixed)</span><b x-text="fmt.gbp(confirm.econ.total)"></b></div>
+                  <div class="econ-row"><span>Lost sales avoided</span><b style="color:var(--success-ink)" x-text="fmt.gbp(confirm.econ.avoided)"></b></div>
+                  <div class="econ-row"><span>Lost sales created at origin</span><b x-text="fmt.gbp(confirm.econ.created || 0)"></b></div>
+                  <div class="econ-row total"><span>Net benefit</span><b x-text="fmt.gbp(confirm.econ.net)"></b></div>
+                </div>
+              </template>
+              <div class="rule" :class="ruleOk(confirm.econ) ? 'ok' : 'fail'">
+                <span class="ic" x-text="ruleOk(confirm.econ) ? '✓' : '✕'" aria-hidden="true"></span>
+                <span x-text="ruleText(confirm.econ)"></span>
+              </div>
+            </div>
+          </template>
+          <div class="small ink-2" x-show="confirm.record.rationale" x-text="confirm.record.rationale"></div>
+          <div class="small muted" x-show="confirm.action === 'approve'">You are approving as <b x-text="me.email || 'the signed-in user'"></b>. Projections are recalculated straight away.</div>
+          <div class="small" style="color:var(--s-critical)" x-show="confirmBlocked()">Approval is disabled: this move fails the lost-sales rule. Edit the move or reject it.</div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn" @click="closeConfirm()" autofocus>Back</button>
+          <button class="btn" :class="confirm.action === 'approve' ? 'primary' : 'danger'" @click="doConfirm()" :disabled="confirm.busy || confirmBlocked()">
+            <span class="spinner" x-show="confirm.busy"></span><span x-text="{approve:'Approve', reject:'Reject', cancel:'Cancel it', delete:'Delete'}[confirm.action]"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- ================= assistant drawer ================= -->
+  <template x-if="chat.open">
+    <div>
+      <div class="scrim" @click="closeChat()"></div>
+      <div class="drawer chat" role="dialog" aria-modal="true" aria-labelledby="chat-title" x-ref="chatDrawer" @keydown.tab="trap($event, 'chatDrawer')">
+        <div class="drawer-head">
+          <h2 id="chat-title">Assistant</h2>
+          <span class="tag">Genie + planning tools</span>
+          <div class="spacer"></div>
+          <button class="btn sm ghost" @click="chat.messages = []" x-show="chat.messages.length">Clear</button>
+          <button class="btn icon-btn ghost" @click="closeChat()" aria-label="Close">✕</button>
+        </div>
+        <div class="drawer-body" x-ref="chatBody">
+          <div class="chat-notice">Ask about stock, risk, costs or tariffs. The assistant can <b>queue proposals</b> for stock moves and factory orders, but it <b>never approves</b>. You review and approve each one.</div>
+          <div class="suggestions" x-show="!chat.messages.length">
+            <template x-for="s in SUGGESTIONS" :key="s"><button type="button" @click="sendChat(s)" x-text="s"></button></template>
+          </div>
+          <div class="msgs" aria-live="polite">
+            <template x-for="(m, mi) in chat.messages" :key="mi">
+              <div class="msg" :class="m.role">
+                <template x-if="m.role === 'user'"><div x-text="m.content"></div></template>
+                <template x-if="m.role === 'assistant'">
+                  <div>
+                    <div x-html="fmt.markdown(m.content)" :style="m.error ? 'color:var(--s-critical)' : ''"></div>
+                    <template x-for="(g, gi) in (m.genie || [])" :key="gi">
+                      <div class="genie-block">
+                        <div class="q">Genie · <span x-text="g.question"></span></div>
+                        <div class="table-wrap" x-show="(g.rows || []).length" style="max-height:220px">
+                          <table class="mini">
+                            <thead><tr><template x-for="c in (g.columns || [])" :key="c"><th x-text="c"></th></template></tr></thead>
+                            <tbody><template x-for="(row, ri) in (g.rows || []).slice(0, 20)" :key="ri"><tr><template x-for="(v, vi) in row" :key="vi"><td x-text="fmt.cell(v)"></td></template></tr></template></tbody>
+                          </table>
+                        </div>
+                        <div class="small muted" x-show="(g.rows || []).length > 20" x-text="'Showing 20 of ' + g.rows.length + ' rows'"></div>
+                        <details x-show="g.sql"><summary>Show SQL</summary><pre x-text="g.sql"></pre></details>
+                      </div>
+                    </template>
+                    <template x-for="p in (m.proposals || [])" :key="p.id">
+                      <div class="proposal-card">
+                        <div class="head"><span x-text="p.kind === 'factory_order' ? 'Factory order proposed' : 'Stock move proposed'"></span><span class="tag" x-text="p.id"></span><span style="margin-left:auto" class="pill proposed" x-show="!p.done"><span class="ic">◔</span>Awaiting your approval</span><span class="pill received" x-show="p.done" x-text="p.done"></span></div>
+                        <div class="sum" x-text="p.summary"></div>
+                        <div class="row-actions" x-show="!p.done" style="justify-content:flex-start">
+                          <button class="btn sm primary" @click="reviewProposal(p, 'approve')">Review &amp; approve</button>
+                          <button class="btn sm danger" @click="reviewProposal(p, 'reject')">Reject</button>
+                        </div>
+                      </div>
+                    </template>
+                  </div>
+                </template>
+              </div>
+            </template>
+            <div class="msg assistant" x-show="chat.busy"><span class="typing" aria-label="Assistant is thinking"><i></i><i></i><i></i></span></div>
+          </div>
+        </div>
+        <div class="drawer-foot">
+          <form class="chat-input" style="width:100%" @submit.prevent="sendChat()">
+            <label for="chat-in" class="sr-only">Message</label>
+            <textarea id="chat-in" class="input" x-ref="chatInput" x-model="chat.input" placeholder="Ask about the supply chain…" rows="1"
+                      @keydown.enter="chatKey($event)"></textarea>
+            <button class="btn primary" type="submit" :disabled="chat.busy || !chat.input.trim()">Send</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- ================= waking notice & toasts ================= -->
+  <div class="waking" x-show="waking" x-transition role="status"><span class="spinner"></span>Waking the database. It scales to zero when idle, so this takes a few seconds…</div>
+  <div class="toasts" aria-live="assertive">
+    <template x-for="t in toasts" :key="t.id">
+      <div class="toast" :class="t.kind"><span class="ic" x-text="t.kind === 'error' ? '✕' : '✓'" aria-hidden="true"></span><span x-text="t.text"></span></div>
+    </template>
+  </div>
+</div>
+</body>
+</html>
