@@ -69,7 +69,23 @@ Every stage reads the previous stage's governed output. Nothing is exported to a
 
 ---
 
-## 6. Proof it runs
+## 6. Supply chain management hub: from insight to approved action
+
+- **One operational hub on Lakebase.** The executive summary shows stock value, committed inbound, projected lost
+  sales, stockout risk, E&O and future stock positions by DC. The inventory view projects every SKU × DC 90 days ahead
+  from on-hand stock, open factory POs and approved moves and orders.
+- **Moves that pay for themselves.** The hub recommends a stock move only when freight + handling + tariffs + any lost
+  sales created at the origin are less than the lost sales avoided at the destination, and the stock arrives in time.
+  In the end-to-end test, 60 Ork Boyz moved Sydney → Rotterdam by air: £484 cost (incl. £35 net duty) against £2,124
+  of lost sales avoided.
+- **Planners stay in control.** Users create, edit and approve moves and factory orders, and every approval
+  recalculates the plan. The assistant (Claude on Databricks + Genie) answers questions and queues proposals, but
+  only a human can approve, which is enforced in the app and in the database.
+- **Cost-aware POC.** Lakebase Autoscaling scales to zero after 5 minutes idle.
+
+---
+
+## 7. Proof it runs
 
 | Stage | Evidence (text, in `evidence/`) |
 |---|---|
@@ -81,10 +97,11 @@ Every stage reads the previous stage's governed output. Nothing is exported to a
 | Semantic layer | `05_semantic_retrain_run_build_semantic_layer.log`, `sql/semantic_*.csv` |
 | Genie | `genie_answers.json` (questions, generated SQL, results) |
 | App | `lakebase_and_app_status.json`, `app_logs.txt`, `sql/planner_decisions.csv` |
+| Supply chain hub | `hub/lifecycle_test.log` (recommend → propose → assistant refuses → human approves → recalculate → rule block) |
 
 ---
 
-## 7. Honest limits and next steps
+## 8. Honest limits and next steps
 
 - **The daily forecast is modest.** Daily WAPE of 0.76 beats the trailing 28-day-mean baseline's 0.80, about 5% better, because SKU×DC daily demand is sparse. Weekly accuracy, at 32% WAPE, is what drives reorder quantities. Next steps are to add release-calendar features per faction and test hierarchical reconciliation.
 - **The impact numbers are synthetic.** The fill-rate target and recovered revenue are modelled on generated data. They should be revalidated against a customer's real order history in a 4–6 week pilot.
