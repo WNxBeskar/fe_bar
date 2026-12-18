@@ -6,6 +6,7 @@ pages = st.navigation([
     st.Page("pages/1_Overview.py", title="Network overview", icon="📊", default=True),
     st.Page("pages/2_Reorder_Recommendations.py", title="Reorder recommendations", icon="📦"),
     st.Page("pages/3_SKU_Drilldown.py", title="SKU drilldown", icon="🔎"),
+    st.Page("pages/5_Stock_Move_Planner.py", title="Stock move planner", icon="🚚"),
     st.Page("pages/4_Ask_Genie.py", title="Ask Genie", icon="💬"),
 ])
 
