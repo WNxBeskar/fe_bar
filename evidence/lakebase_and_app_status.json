@@ -1,51 +1,114 @@
 {
-  "lakebase_instance": {
-    "name": "gw-lakebase",
-    "state": "AVAILABLE",
-    "capacity": "CU_1",
-    "pg_version": "PG_VERSION_16",
-    "creation_time": "2026-12-18T14:41:57Z"
-  },
-  "synced_table": {
-    "name": "fe_bar_tinsley_catalog.planner.reorder_recommendations",
-    "source": "fe_bar_tinsley_catalog.gold.reorder_recommendations",
-    "scheduling_policy": "SNAPSHOT",
-    "status": {
-      "detailed_state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE",
-      "last_sync": {
-        "delta_table_sync_info": {
-          "delta_commit_timestamp": "2026-12-18T16:13:11.710Z",
-          "delta_commit_version": 4
-        },
-        "sync_end_timestamp": "2026-12-18T16:14:06.998292Z",
-        "sync_start_timestamp": "2026-12-18T16:13:57.324743Z"
-      },
-      "message": "Synced table creation succeeded using Delta Live Tables: https://fevm-fe-bar-tinsley.cloud.databricks.com#joblist/pipelines/dc4cd702-092f-4e6a-92d4-fd033b2757ba/updates/adcdebdf-0688-4fd7-a68a-990d44e1f3ea."
+  "lakebase_project": {
+    "name": "projects/gw-supply",
+    "pg_version": 17,
+    "default_endpoint_settings": {
+      "autoscaling_limit_max_cu": 2,
+      "autoscaling_limit_min_cu": 0.5,
+      "suspend_timeout_duration": "300s"
+    },
+    "endpoint": {
+      "current_state": "ACTIVE",
+      "autoscaling_limit_min_cu": 0.5,
+      "autoscaling_limit_max_cu": 2,
+      "endpoint_type": "ENDPOINT_TYPE_READ_WRITE"
     }
   },
-  "app": {
-    "name": "gw-reorder-planner",
-    "app_status": {
-      "message": "App has status: App is running",
-      "running_instances": 1,
-      "state": "RUNNING"
+  "synced_tables": [
+    {
+      "synced_table": "fe_bar_tinsley_catalog.lakebase.products",
+      "state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE",
+      "last_sync_end": "2026-12-18T18:25:05.782184Z"
     },
-    "compute_status": {
-      "active_instances": 1,
-      "message": "App compute is running.",
-      "state": "ACTIVE"
+    {
+      "synced_table": "fe_bar_tinsley_catalog.lakebase.dcs",
+      "state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE",
+      "last_sync_end": "2026-12-18T18:25:06.797447Z"
     },
-    "active_deployment": {
-      "deployment_id": "01f1fafe2a5212739abfa2c5eb8aa8b5",
-      "status": {
-        "message": "Traffic switched successfully",
-        "state": "SUCCEEDED"
+    {
+      "synced_table": "fe_bar_tinsley_catalog.lakebase.inventory_position",
+      "state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE",
+      "last_sync_end": "2026-12-18T18:25:07.723192Z"
+    },
+    {
+      "synced_table": "fe_bar_tinsley_catalog.lakebase.sku_dc_params",
+      "state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE",
+      "last_sync_end": "2026-12-18T18:25:08.155482Z"
+    },
+    {
+      "synced_table": "fe_bar_tinsley_catalog.lakebase.demand_forecast",
+      "state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE",
+      "last_sync_end": "2026-12-18T18:25:12.568480Z"
+    },
+    {
+      "synced_table": "fe_bar_tinsley_catalog.lakebase.open_purchase_orders",
+      "state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE",
+      "last_sync_end": "2026-12-18T18:25:11.209139Z"
+    },
+    {
+      "synced_table": "fe_bar_tinsley_catalog.lakebase.stock_move_costs",
+      "state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE",
+      "last_sync_end": "2026-12-18T18:25:18.597781Z"
+    },
+    {
+      "synced_table": "fe_bar_tinsley_catalog.lakebase.suppliers",
+      "state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE",
+      "last_sync_end": "2026-12-18T18:25:15.644379Z"
+    },
+    {
+      "synced_table": "fe_bar_tinsley_catalog.lakebase.supplier_lead_times",
+      "state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE",
+      "last_sync_end": "2026-12-18T18:25:21.191138Z"
+    },
+    {
+      "synced_table": "fe_bar_tinsley_catalog.lakebase.reorder_recommendations",
+      "state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE",
+      "last_sync_end": "2026-12-18T18:25:20.275832Z"
+    },
+    {
+      "synced_table": "fe_bar_tinsley_catalog.lakebase.kpi_weekly",
+      "state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE",
+      "last_sync_end": "2026-12-18T18:25:20.173418Z"
+    }
+  ],
+  "apps": [
+    {
+      "name": "gw-reorder-planner",
+      "url": "https://gw-reorder-planner-7474656499552418.aws.databricksapps.com",
+      "app_status": {
+        "message": "App has status: App is running",
+        "running_instances": 1,
+        "state": "RUNNING"
       },
-      "create_time": "2026-12-18T16:14:56Z"
+      "compute_status": {
+        "active_instances": 1,
+        "message": "App compute is running.",
+        "state": "ACTIVE"
+      },
+      "resources": [
+        "sql-warehouse",
+        "lakebase",
+        "genie-space"
+      ]
     },
-    "resources": [
-      "sql-warehouse",
-      "lakebase"
-    ]
-  }
+    {
+      "name": "gw-supply-hub",
+      "url": "https://gw-supply-hub-7474656499552418.aws.databricksapps.com",
+      "app_status": {
+        "message": "App has status: App is running",
+        "running_instances": 1,
+        "state": "RUNNING"
+      },
+      "compute_status": {
+        "active_instances": 1,
+        "message": "App compute is running.",
+        "state": "ACTIVE"
+      },
+      "resources": [
+        "lakebase",
+        "llm",
+        "genie-space"
+      ]
+    }
+  ]
 }

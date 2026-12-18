@@ -1,0 +1,11 @@
+serving.products                     234 rows  pk (sku)  duplicate keys: 0  null keys: 0
+serving.dcs                            4 rows  pk (dc_id)  duplicate keys: 0  null keys: 0
+serving.inventory_position           936 rows  pk (sku, dc_id)  duplicate keys: 0  null keys: 0
+serving.sku_dc_params                900 rows  pk (sku, dc_id)  duplicate keys: 0  null keys: 0
+serving.demand_forecast           81,000 rows  pk (sku, dc_id, forecast_date)  duplicate keys: 0  null keys: 0
+serving.open_purchase_orders         246 rows  pk (po_id)  duplicate keys: 0  null keys: 0
+serving.stock_move_costs          31,824 rows  pk (scenario, sku, origin_dc_id, dest_dc_id, mode)  duplicate keys: 0  null keys: 0
+serving.suppliers                      4 rows  pk (supplier_id)  duplicate keys: 0  null keys: 0
+serving.supplier_lead_times           40 rows  pk (supplier_id, dc_id, category)  duplicate keys: 0  null keys: 0
+serving.reorder_recommendations      900 rows  pk (recommendation_id)  duplicate keys: 0  null keys: 0
+serving.kpi_weekly                   212 rows  pk (week, dc_id)  duplicate keys: 0  null keys: 0

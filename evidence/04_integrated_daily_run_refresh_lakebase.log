@@ -1,7 +1,22 @@
-Started sync pipeline dc4cd702-092f-4e6a-92d4-fd033b2757ba update adcdebdf-0688-4fd7-a68a-990d44e1f3ea
-Sync COMPLETED; synced table state SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE
-Delta source rows: 900 | Lakebase planner.reorder_recommendations rows: 900 | match: True
-  Critical  lines=  291 units=  143438
-  High      lines=  248 units=  144723
-  Low       lines=  192 units=       0
-  Medium    lines=  169 units=   74752
+started products                 pipeline d615fe84-c76d-454c-864d-f2f24dadf8c5
+started dcs                      pipeline 1592eb37-e592-4d16-88d7-af6ee8216a7e
+started inventory_position       pipeline 55d1b50e-2713-4ebe-84b4-0c269b4100be
+started sku_dc_params            pipeline 72bab31c-0fb0-478a-aed9-fa760b9b6e8e
+started demand_forecast          pipeline c430bf27-1819-46aa-89dd-3e4346efb831
+started open_purchase_orders     pipeline 4e73c0e2-f2ba-4dd4-bff1-97a1c8ef45cf
+started stock_move_costs         pipeline 1e4371e3-dd68-47f6-b983-037ce7c4281c
+started suppliers                pipeline b6bf8793-6bb5-4a56-85ad-cd5583a651d8
+started supplier_lead_times      pipeline 4e5181af-fb82-4ea1-a0f7-2d6486b5002f
+started reorder_recommendations  pipeline 4155c8d8-732d-4f68-93cc-70bf3f9f1ce0
+started kpi_weekly               pipeline 24a6ed81-bcd4-4078-849c-1389e0c81edd
+products                 COMPLETED  Delta     234  Postgres     234  OK
+dcs                      COMPLETED  Delta       4  Postgres       4  OK
+inventory_position       COMPLETED  Delta     936  Postgres     936  OK
+sku_dc_params            COMPLETED  Delta     900  Postgres     900  OK
+demand_forecast          COMPLETED  Delta  81,000  Postgres  81,000  OK
+open_purchase_orders     COMPLETED  Delta     246  Postgres     246  OK
+stock_move_costs         COMPLETED  Delta  31,824  Postgres  31,824  OK
+suppliers                COMPLETED  Delta       4  Postgres       4  OK
+supplier_lead_times      COMPLETED  Delta      40  Postgres      40  OK
+reorder_recommendations  COMPLETED  Delta     900  Postgres     900  OK
+kpi_weekly               COMPLETED  Delta     212  Postgres     212  OK
