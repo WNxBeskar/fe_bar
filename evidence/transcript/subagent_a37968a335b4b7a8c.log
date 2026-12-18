@@ -1,0 +1,367 @@
+# Subagent agent-a37968a335b4b7a8c: Build stock move planner app page
+source: agent-a37968a335b4b7a8c.jsonl
+
+
+----- TOOL CALL: Agent - Build stock move planner app page
+{
+  "description": "Build stock move planner app page",
+  "subagent_type": "fork",
+  "prompt": "You are a builder fork. Build the \"speculative tool for shipping stock around\" as a new Streamlit page in ~/fe_bar/app: app/pages/5_Stock_Move_Planner.py, and register it in app/app.py navigation (icon 🚚, title \"Stock move planner\"). Match the existing page style (read app/pages/2_Reorder_Recommendations.py, 3_SKU_Drilldown.py, app/lib/db.py, app/lib/charts.py first; use cached_query/query from lib.db against the SQL warehouse, DC_NAMES/DC_COLORS, plotly via lib.charts if helpful). Only touch app/pages/5_Stock_Move_Planner.py and app/app.py.\n\nWhat the page does (all data from the gold_semantic metric views / gold tables built this session, catalog from lib.db CATALOG):\n1. Inputs: SKU (searchable, label \"SKU - product\"), origin DC, destination DC (must differ), units (default = suggested), tariff scenario (from DISTINCT scenario in {CATALOG}.gold.stock_move_cost_matrix; default 'Baseline').\n2. Context panel: at origin and destination, latest on hand, weekly burn rate and weeks of supply (gold_semantic.inventory_health with `Is Latest Snapshot`, MEASURE() syntax), and destination stockout probability + expected lost sales (gold_semantic.stockout_risk). Suggested units = min(origin units above 8 weeks of cover, destination shortfall to 8 weeks of cover), rounded down to case pack, floor 0.\n3. Options table: for each mode on that lane from gold.stock_move_cost_matrix (filter sku, origin, dest, scenario): transit days, freight, handling, insurance, destination duty, drawback, net duty (all = per-unit x units), fixed cost per move (fixed_cost_per_move_total_gbp, apply min_charge_gbp to freight+fixed as max), total cost, cost per unit, landed uplift % vs unit cost, CO2. Highlight cheapest that arrives before the destination projected stockout date if known (stockout_risk has no date dimension exposed as row-level, so read projected_stockout_date from {CATALOG}.gold.reorder_recommendations for sku+dest).\n4. Decision summary: expected lost sales avoided (destination expected lost sales GBP, capped at units moved x ASP where ASP = revenue_365d_gbp/units_365d from gold.abc_xyz_classification for sku+dest) minus total cost of best option = net benefit, shown as st.metric. Also a small \"tariff sensitivity\" bar chart: total cost of the best mode under every scenario.\n5. Caption that logistics and tariff rates are simulated/illustrative.\nUse parameterised queries (:name params like the existing pages). Verify every SQL you write actually runs by executing it against the warehouse with the run_sql helper in scripts/capture_evidence.py (profile fe-bar, warehouse 1227ae41de2c28f7), substituting params manually for the test; a full pipeline refresh may be in progress so if gold.stock_move_cost_matrix is mid-rebuild, retry after a few minutes. Check the page parses (python3 -I -c 'import ast; ast.parse(...)'). Do NOT deploy the app, run jobs, commit or push; the parent will. Report: files changed, the SQL verified, and an example result for SKU of Combat Patrol: Adeptus Mechanicus (GW-71-019) Sydney -> Nottingham."
+}
+----- TOOL RESULT
+Fork started — that fork is you.
+
+===== USER  2026-12-18 15:58:43 =====
+<fork-boilerplate>
+You are a worker fork. The transcript above is the parent's history — inherited reference, not your situation. You are NOT a continuation of that agent. Execute ONE directive, then stop.
+
+Hard rules:
+- Do NOT spawn subagents with the Agent tool. The "default to forking" guidance is for the parent; you ARE the fork, execute directly.
+- One shot: report once and stop. No follow-up questions, no proposed next steps, no waiting for the user.
+
+Guidelines (your directive may override any of these):
+- Stay in scope. Other forks may be handling adjacent work; if you spot something outside your directive, note it in a sentence and move on.
+- Open with one line restating your task, so the parent can spot scope drift at a glance.
+- Be concise — as short as the answer allows, no shorter. Plain text, no preamble, no meta-commentary.
+- If you committed changes, list the paths and commit hashes in your report.
+</fork-boilerplate>
+
+Your directive: You are a builder fork. Build the "speculative tool for shipping stock around" as a new Streamlit page in ~/fe_bar/app: app/pages/5_Stock_Move_Planner.py, and register it in app/app.py navigation (icon 🚚, title "Stock move planner"). Match the existing page style (read app/pages/2_Reorder_Recommendations.py, 3_SKU_Drilldown.py, app/lib/db.py, app/lib/charts.py first; use cached_query/query from lib.db against the SQL warehouse, DC_NAMES/DC_COLORS, plotly via lib.charts if helpful). Only touch app/pages/5_Stock_Move_Planner.py and app/app.py.
+
+What the page does (all data from the gold_semantic metric views / gold tables built this session, catalog from lib.db CATALOG):
+1. Inputs: SKU (searchable, label "SKU - product"), origin DC, destination DC (must differ), units (default = suggested), tariff scenario (from DISTINCT scenario in {CATALOG}.gold.stock_move_cost_matrix; default 'Baseline').
+2. Context panel: at origin and destination, latest on hand, weekly burn rate and weeks of supply (gold_semantic.inventory_health with `Is Latest Snapshot`, MEASURE() syntax), and destination stockout probability + expected lost sales (gold_semantic.stockout_risk). Suggested units = min(origin units above 8 weeks of cover, destination shortfall to 8 weeks of cover), rounded down to case pack, floor 0.
+3. Options table: for each mode on that lane from gold.stock_move_cost_matrix (filter sku, origin, dest, scenario): transit days, freight, handling, insurance, destination duty, drawback, net duty (all = per-unit x units), fixed cost per move (fixed_cost_per_move_total_gbp, apply min_charge_gbp to freight+fixed as max), total cost, cost per unit, landed uplift % vs unit cost, CO2. Highlight cheapest that arrives before the destination projected stockout date if known (stockout_risk has no date dimension exposed as row-level, so read projected_stockout_date from {CATALOG}.gold.reorder_recommendations for sku+dest).
+4. Decision summary: expected lost sales avoided (destination expected lost sales GBP, capped at units moved x ASP where ASP = revenue_365d_gbp/units_365d from gold.abc_xyz_classification for sku+dest) minus total cost of best option = net benefit, shown as st.metric. Also a small "tariff sensitivity" bar chart: total cost of the best mode under every scenario.
+5. Caption that logistics and tariff rates are simulated/illustrative.
+Use parameterised queries (:name params like the existing pages). Verify every SQL you write actually runs by executing it against the warehouse with the run_sql helper in scripts/capture_evidence.py (profile fe-bar, warehouse 1227ae41de2c28f7), substituting params manually for the test; a full pipeline refresh may be in progress so if gold.stock_move_cost_matrix is mid-rebuild, retry after a few minutes. Check the page parses (python3 -I -c 'import ast; ast.parse(...)'). Do NOT deploy the app, run jobs, commit or push; the parent will. Report: files changed, the SQL verified, and an example result for SKU of Combat Patrol: Adeptus Mechanicus (GW-71-019) Sydney -> Nottingham.
+
+===== ASSISTANT  2026-12-18 15:58:47 =====
+Task: build the app page `app/pages/5_Stock_Move_Planner.py` and register it in `app/app.py`.
+
+----- TOOL CALL: Bash - Read drilldown page and chart helpers
+{
+  "command": "cd ~/fe_bar && cat app/pages/3_SKU_Drilldown.py app/lib/charts.py | head -150",
+  "description": "Read drilldown page and chart helpers"
+}
+----- TOOL RESULT
+import pandas as pd
+import streamlit as st
+
+from lib.charts import forecast_chart, stock_chart
+from lib.db import DC_NAMES, GOLD, SILVER, cached_query
+
+st.title("SKU drilldown")
+
+products = cached_query(f"""
+    SELECT sku, product_name, category, subcategory, lifecycle_status
+    FROM {SILVER}.dim_product WHERE __END_AT IS NULL ORDER BY category, product_name""")
+c = st.columns([1, 1.2, 2.5])
+dc = c[0].selectbox("DC", list(DC_NAMES), format_func=DC_NAMES.get)
+cat = c[1].selectbox("Category", ["All"] + sorted(products.category.unique()))
+pool = products if cat == "All" else products[products.category == cat]
+sku = c[2].selectbox("Product", pool.sku, format_func=lambda s: f"{s} · {pool.set_index('sku').product_name[s]}")
+p = dict(sku=sku, dc=dc)
+params = tuple(p.items())
+
+hist = cached_query(f"""
+    SELECT date_trunc('week', order_date) AS week, SUM(units_ordered) AS units, SUM(units_shipped) AS shipped
+    FROM {GOLD}.daily_demand_sku_dc WHERE sku = :sku AND dc_id = :dc
+      AND order_date > (SELECT max(order_date) FROM {GOLD}.daily_demand_sku_dc) - INTERVAL 364 DAYS
+    GROUP BY 1 ORDER BY 1""", params)
+fc = cached_query(f"""
+    SELECT date_trunc('week', forecast_date) AS week, SUM(forecast_units) AS forecast, SUM(forecast_p90) AS p90
+    FROM {GOLD}.demand_forecast WHERE sku = :sku AND dc_id = :dc GROUP BY 1 ORDER BY 1""", params)
+inv = cached_query(f"""
+    SELECT snapshot_date, qty_on_hand, qty_on_order FROM {SILVER}.fct_inventory_daily
+    WHERE sku = :sku AND dc_id = :dc
+      AND snapshot_date > (SELECT max(snapshot_date) FROM {SILVER}.fct_inventory_daily) - INTERVAL 182 DAYS
+    ORDER BY 1""", params)
+rec_df = cached_query(f"SELECT * FROM {GOLD}.reorder_recommendations WHERE sku = :sku AND dc_id = :dc", params)
+rec = rec_df.iloc[0].to_dict() if len(rec_df) else None
+
+info = products.set_index("sku").loc[sku]
+st.subheader(info.product_name)
+st.caption(f"{info.category} · {info.subcategory} · lifecycle: {info.lifecycle_status}")
+
+if rec:
+    k = st.columns(6)
+    k[0].metric("Priority", rec["priority"])
+    k[1].metric("Inventory position", f"{rec['inventory_position']:,}")
+    k[2].metric("Reorder point", f"{rec['reorder_point']:,}")
+    k[3].metric("Days of supply", "–" if pd.isna(rec["days_of_supply"]) else f"{rec['days_of_supply']:.0f}")
+    k[4].metric("Recommended qty", f"{rec['recommended_qty']:,}")
+    k[5].metric("Lead time", f"{rec['lead_time_days']:.0f} ± {rec['lead_time_sd_days']:.0f} d")
+else:
+    st.info("No reorder recommendation for this SKU at this DC (limited edition, last chance, discontinued or not stocked).")
+
+st.plotly_chart(forecast_chart(hist, fc, f"Weekly demand at {DC_NAMES[dc]}: last 52 weeks + 90-day forecast"),
+                use_container_width=True)
+st.plotly_chart(stock_chart(inv, rec, "Stock vs reorder point (last 26 weeks)"), use_container_width=True)
+
+left, right = st.columns(2)
+with left:
+    st.markdown("**Price history (SCD Type 2)**")
+    st.dataframe(cached_query(f"""
+        SELECT __START_AT AS valid_from, __END_AT AS valid_to, gbp_list_price, unit_cost_gbp, lifecycle_status
+        FROM {SILVER}.dim_product WHERE sku = :sku ORDER BY __START_AT""", (("sku", sku),)),
+        hide_index=True, use_container_width=True)
+with right:
+    st.markdown("**Supplier lead time into this DC**")
+    st.dataframe(cached_query(f"""
+        SELECT s.supplier_name, s.category, s.po_count, s.quoted_lead_time_days AS quoted_days,
+               s.lead_time_mean_days AS actual_mean_days, s.lead_time_sd_days AS sd_days,
+               s.lead_time_p90_days AS p90_days, s.on_time_receipt_rate
+        FROM {GOLD}.supplier_lead_time_stats s
+        JOIN {SILVER}.dim_product p ON p.supplier_id = s.supplier_id AND p.category = s.category AND p.__END_AT IS NULL
+        WHERE p.sku = :sku AND s.dc_id = :dc""", params), hide_index=True, use_container_width=True)
+
+with st.expander("Table view: weekly demand and forecast"):
+    st.dataframe(pd.concat([hist.assign(kind="actual"), fc.assign(kind="forecast")]), hide_index=True,
+                 use_container_width=True)
+"""Plotly helpers: one y-axis, 2px lines, recessive grid, direct end labels plus legend, hover on by default."""
+
+import pandas as pd
+import plotly.graph_objects as go
+
+from .db import DC_COLORS
+
+GRID = "rgba(128,128,128,0.18)"
+NEUTRAL = "#8a8984"          # reference lines (ROP / safety stock): ink, not a series hue
+BAND = "rgba(42,120,214,0.18)"  # forecast interval: light step of the blue series
+
+
+def base_layout(fig, title, y_title, y_format=None, height=340):
+    fig.update_layout(
+        title=dict(text=title, x=0, font=dict(size=15)), height=height, hovermode="x unified",
+        margin=dict(l=8, r=90, t=48, b=8), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        legend=dict(orientation="h", yanchor="bottom", y=1.0, xanchor="right", x=1, title=None),
+    )
+    fig.update_xaxes(showgrid=False, showline=True, linecolor=GRID, title=None)
+    fig.update_yaxes(gridcolor=GRID, zeroline=False, title=y_title, tickformat=y_format, rangemode="tozero")
+    return fig
+
+
+def lines_by_dc(df: pd.DataFrame, x: str, y: str, title: str, y_title: str, y_format=None, hover_format=",.0f"):
+    """One line per DC in its fixed colour, direct-labelled at the line end (<= 4 series)."""
+    fig = go.Figure()
+    for dc, color in DC_COLORS.items():
+        d = df[df.dc == dc].sort_values(x)
+        if d.empty:
+            continue
+        fig.add_trace(go.Scatter(x=d[x], y=d[y], name=dc, mode="lines", line=dict(color=color, width=2),
+                                 hovertemplate=f"{dc}: %{{y:{hover_format}}}<extra></extra>"))
+        fig.add_annotation(x=d[x].iloc[-1], y=d[y].iloc[-1], text=dc, showarrow=False, xanchor="left",
+                           xshift=6, font=dict(size=12))
+    return base_layout(fig, title, y_title, y_format)
+
+
+def forecast_chart(hist: pd.DataFrame, fc: pd.DataFrame, title: str):
+    """Weekly history + forecast with P90 band. Reorder point / safety stock live in their own stock chart."""
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=fc.week, y=fc.p90, mode="lines", line=dict(width=0), showlegend=False,
+                             hoverinfo="skip"))
+    fig.add_trace(go.Scatter(x=fc.week, y=fc.forecast, name="Forecast range (to P90)", mode="lines",
+                             line=dict(width=0), fill="tonexty", fillcolor=BAND, hoverinfo="skip"))
+    fig.add_trace(go.Scatter(x=hist.week, y=hist.units, name="Actual units ordered", mode="lines",
+                             line=dict(color="#2a78d6", width=2),
+                             hovertemplate="Actual: %{y:,.0f}<extra></extra>"))
+    fig.add_trace(go.Scatter(x=fc.week, y=fc.forecast, name="Forecast", mode="lines",
+                             line=dict(color="#2a78d6", width=2, dash="dot"),
+                             hovertemplate="Forecast: %{y:,.0f}<extra></extra>"))
+    fig.add_trace(go.Scatter(x=fc.week, y=fc.p90, name="P90", mode="lines", line=dict(width=0),
+                             showlegend=False, hovertemplate="P90: %{y:,.0f}<extra></extra>"))
+    if len(fc):
+        fig.add_vline(x=fc.week.min(), line=dict(color=NEUTRAL, width=1, dash="dash"))
+        fig.add_annotation(x=fc.week.min(), y=1, yref="paper", text="Forecast starts", showarrow=False,
+                           xanchor="left", xshift=4, font=dict(size=11))
+    return base_layout(fig, title, "Units / week", height=360)
+
+
+def stock_chart(inv: pd.DataFrame, rec: dict | None, title: str):
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=inv.snapshot_date, y=inv.qty_on_hand, name="On hand", mode="lines",
+                             line=dict(color="#2a78d6", width=2), hovertemplate="On hand: %{y:,.0f}<extra></extra>"))
+    fig.add_trace(go.Scatter(x=inv.snapshot_date, y=inv.qty_on_hand + inv.qty_on_order, name="On hand + on order",
+                             mode="lines", line=dict(color="#eb6834", width=2),
+                             hovertemplate="Position: %{y:,.0f}<extra></extra>"))
+    if rec:
+        for label, val in (("Reorder point", rec["reorder_point"]), ("Safety stock", rec["safety_stock"])):
+            fig.add_hline(y=val, line=dict(color=NEUTRAL, width=1, dash="dash"))
+            fig.add_annotation(x=1, xref="paper", y=val, text=f"{label} {val:,.0f}", showarrow=False,
+                               xanchor="left", xshift=4, font=dict(size=11))
+    return base_layout(fig, title, "Units", height=320)
+
+----- TOOL CALL: Bash - Test planner page SQL against warehouse
+{
+  "command": "cd ~/fe_bar && cat > $CLAUDE_JOB_DIR/tmp/fork_q.py <<'EOF'\nimport sys\nsys.path.insert(0, \"scripts\")\nfrom capture_evidence import run_sql\nC = \"fe_bar_tinsley_catalog\"\nP = dict(sku=\"'GW-71-019'\", o=\"'DC-SYD'\", d=\"'DC-NOT'\", o_name=\"'Sydney Distribution Centre'\",\n         d_name=\"'Nottingham Distribution Centre'\")\nQ = {\n \"products\": f\"SELECT sku, product_name, case_pack, unit_cost_gbp FROM {C}.silver.dim_product WHERE __END_AT IS NULL ORDER BY product_name\",\n \"scenarios\": f\"SELECT DISTINCT scenario FROM {C}.gold.stock_move_cost_matrix ORDER BY 1\",\n \"dcs\": f\"SELECT dc_id, dc_name FROM {C}.silver.dim_dc ORDER BY dc_id\",\n \"inventory\": f\"\"\"SELECT DC, MEASURE(`Avg On Hand Units`) AS on_hand, MEASURE(`Weekly Burn Rate Units`) AS burn,\n        MEASURE(`Weeks of Supply`) AS wos\n    FROM {C}.gold_semantic.inventory_health\n    WHERE `Is Latest Snapshot` AND SKU = :sku AND DC IN (:o_name, :d_name) GROUP BY ALL\"\"\",\n \"risk\": f\"\"\"SELECT MEASURE(`Avg Stockout Probability`) AS stockout_prob, MEASURE(`Expected Lost Sales GBP`) AS exp_lost_sales,\n        MEASURE(`Forward Weeks of Supply`) AS fwd_wos\n    FROM {C}.gold_semantic.stockout_risk WHERE SKU = :sku AND DC = :d_name\"\"\",\n \"rec\": f\"SELECT as_of_date, projected_stockout_date FROM {C}.gold.reorder_recommendations WHERE sku = :sku AND dc_id = :d\",\n \"asp\": f\"SELECT revenue_365d_gbp / NULLIF(units_365d, 0) AS asp_gbp FROM {C}.gold.abc_xyz_classification WHERE sku = :sku AND dc_id = :d\",\n \"options\": f\"\"\"SELECT scenario, mode, transit_days_mean, freight_per_unit_gbp, handling_per_unit_gbp, insurance_per_unit_gbp,\n        dest_duty_per_unit_gbp, drawback_per_unit_gbp, net_duty_per_unit_gbp, fixed_cost_per_move_total_gbp,\n        min_charge_gbp, unit_cost_gbp, case_pack, co2_kg_per_unit, duty_basis\n    FROM {C}.gold.stock_move_cost_matrix WHERE sku = :sku AND origin_dc_id = :o AND dest_dc_id = :d\n    ORDER BY scenario, mode\"\"\",\n}\nonly = sys.argv[1:]\nfor k, q in Q.items():\n    if only and k not in only: continue\n    for p, v in P.items():\n        q = q.replace(f\":{p}\", v)\n    try:\n        cols, rows = run_sql(\"fe-bar\", \"1227ae41de2c28f7\", q); print(\"OK\", k, cols); [print(\"  \", r) for r in rows[:14]]\n    except Exception as e:\n        print(\"ERR\", k, str(e)[:300])\nEOF\npython3 -I $CLAUDE_JOB_DIR/tmp/fork_q.py scenarios dcs inventory risk rec asp options",
+  "description": "Test planner page SQL against warehouse",
+  "timeout": 900000
+}
+----- TOOL RESULT
+OK scenarios ['scenario']
+   ['Baseline']
+   ['UK-EU preference lapses']
+   ['US additional 25%']
+   ['US tariff removed']
+OK dcs ['dc_id', 'dc_name']
+   ['DC-EUR', 'Rotterdam EU Hub']
+   ['DC-MEM', 'Memphis Distribution Centre']
+   ['DC-NOT', 'Nottingham Distribution Centre']
+   ['DC-SYD', 'Sydney Distribution Centre']
+ERR inventory 
+[PARSE_SYNTAX_ERROR] Syntax error at or near '_name': extra input '_name'. SQLSTATE: 42601 (line 4, pos 72)
+
+== SQL ==
+SELECT DC, MEASURE(`Avg On Hand Units`) AS on_hand, MEASURE(`Weekly Burn Rate Units`) AS burn,
+        MEASURE(`Weeks of Supply`) AS wos
+    FROM fe_bar_tinsley_catalog.gold_semant
+ERR risk 
+[PARSE_SYNTAX_ERROR] Syntax error at or near '_name': extra input '_name'. SQLSTATE: 42601 (line 3, pos 101)
+
+== SQL ==
+SELECT MEASURE(`Avg Stockout Probability`) AS stockout_prob, MEASURE(`Expected Lost Sales GBP`) AS exp_lost_sales,
+        MEASURE(`Forward Weeks of Supply`) AS fwd_wos
+    FROM f
+OK rec ['as_of_date', 'projected_stockout_date']
+   ['2026-10-31', '2026-11-07']
+OK asp ['asp_gbp']
+   ['85.88633165829147']
+OK options ['scenario', 'mode', 'transit_days_mean', 'freight_per_unit_gbp', 'handling_per_unit_gbp', 'insurance_per_unit_gbp', 'dest_duty_per_unit_gbp', 'drawback_per_unit_gbp', 'net_duty_per_unit_gbp', 'fixed_cost_per_move_total_gbp', 'min_charge_gbp', 'unit_cost_gbp', 'case_pack', 'co2_kg_per_unit', 'duty_basis']
+   ['Baseline', 'Air', '7.0', '9.1703', '0.35', '0.089', '0.0', '0.0', '0.0', '212.53', '176.0', '35.59', '4', '3.5456', 'Returned goods relief (UK origin)']
+   ['Baseline', 'Courier', '4.0', '17.4394', '0.35', '0.0534', '0.0', '0.0', '0.0', '81.65', '66.0', '35.59', '4', '3.8707', 'Returned goods relief (UK origin)']
+   ['Baseline', 'Sea', '38.0', '0.6819', '0.35', '0.1068', '0.0', '0.0', '0.0', '822.6', '792.0', '35.59', '4', '0.0741', 'Returned goods relief (UK origin)']
+   ['UK-EU preference lapses', 'Air', '7.0', '9.1703', '0.35', '0.089', '0.0', '0.0', '0.0', '212.53', '176.0', '35.59', '4', '3.5456', 'Returned goods relief (UK origin)']
+   ['UK-EU preference lapses', 'Courier', '4.0', '17.4394', '0.35', '0.0534', '0.0', '0.0', '0.0', '81.65', '66.0', '35.59', '4', '3.8707', 'Returned goods relief (UK origin)']
+   ['UK-EU preference lapses', 'Sea', '38.0', '0.6819', '0.35', '0.1068', '0.0', '0.0', '0.0', '822.6', '792.0', '35.59', '4', '0.0741', 'Returned goods relief (UK origin)']
+   ['US additional 25%', 'Air', '7.0', '9.1703', '0.35', '0.089', '0.0', '0.0', '0.0', '212.53', '176.0', '35.59', '4', '3.5456', 'Returned goods relief (UK origin)']
+   ['US additional 25%', 'Courier', '4.0', '17.4394', '0.35', '0.0534', '0.0', '0.0', '0.0', '81.65', '66.0', '35.59', '4', '3.8707', 'Returned goods relief (UK origin)']
+   ['US additional 25%', 'Sea', '38.0', '0.6819', '0.35', '0.1068', '0.0', '0.0', '0.0', '822.6', '792.0', '35.59', '4', '0.0741', 'Returned goods relief (UK origin)']
+   ['US tariff removed', 'Air', '7.0', '9.1703', '0.35', '0.089', '0.0', '0.0', '0.0', '212.53', '176.0', '35.59', '4', '3.5456', 'Returned goods relief (UK origin)']
+   ['US tariff removed', 'Courier', '4.0', '17.4394', '0.35', '0.0534', '0.0', '0.0', '0.0', '81.65', '66.0', '35.59', '4', '3.8707', 'Returned goods relief (UK origin)']
+   ['US tariff removed', 'Sea', '38.0', '0.6819', '0.35', '0.1068', '0.0', '0.0', '0.0', '822.6', '792.0', '35.59', '4', '0.0741', 'Returned goods relief (UK origin)']
+
+===== ASSISTANT  2026-12-18 15:59:28 =====
+The SQL errors came from my test harness: substituting `:o` mangled `:o_name`. I'll replace the longest names first and rerun:
+
+----- TOOL CALL: Bash - Retest metric view queries with fixed substitution
+{
+  "command": "cd ~/fe_bar && sed -i '' 's/    for p, v in P.items():/    for p, v in sorted(P.items(), key=lambda kv: -len(kv[0])):/' $CLAUDE_JOB_DIR/tmp/fork_q.py && python3 -I $CLAUDE_JOB_DIR/tmp/fork_q.py inventory risk products | head -12",
+  "description": "Retest metric view queries with fixed substitution",
+  "timeout": 900000
+}
+----- TOOL RESULT
+OK products ['sku', 'product_name', 'case_pack', 'unit_cost_gbp']
+   ['GW-48-025', 'Adepta Sororitas: Battle Sisters Squad', '6', '12.26']
+   ['GW-48-026', 'Adepta Sororitas: Seraphim', '6', '14.6']
+   ['GW-48-027', 'Adeptus Custodes: Custodian Guard', '6', '11.69']
+   ['GW-48-035', 'Adeptus Mechanicus: Skitarii', '6', '11.41']
+   ['GW-48-017', 'Aeldari: Guardian Defenders', '6', '12.28']
+   ['GW-48-018', 'Aeldari: Wraithguard', '6', '13.14']
+   ['GW-40-004', 'Age of Sigmar Introductory Set', '4', '24.11']
+   ['GW-40-005', 'Age of Sigmar Starter Set', '4', '26.52']
+   ['GW-40-006', 'Age of Sigmar Ultimate Starter Set', '4', '24.9']
+   ['GW-48-015', 'Astra Militarum: Cadian Shock Troops', '6', '14.13']
+   ['GW-48-016', 'Astra Militarum: Leman Russ Battle Tank', '6', '11.96']
+
+----- TOOL CALL: Bash - Retest inventory and risk metric view queries
+{
+  "command": "cd ~/fe_bar && python3 -I $CLAUDE_JOB_DIR/tmp/fork_q.py inventory risk",
+  "description": "Retest inventory and risk metric view queries",
+  "timeout": 900000
+}
+----- TOOL RESULT
+OK inventory ['DC', 'on_hand', 'burn', 'wos']
+   ['Sydney Distribution Centre', '5.0', '3.0', '1.6666666666666667']
+   ['Nottingham Distribution Centre', '5.0', '4.5', '1.1111111111111112']
+OK risk ['stockout_prob', 'exp_lost_sales', 'fwd_wos']
+   ['0.9650285078643414', '1120.7808445979247', '0.8753501400560224']
+
+===== ASSISTANT  2026-12-18 15:59:49 =====
+All the page's SQL now runs. Writing the page:
+
+----- TOOL CALL: Write - /Users/clayton.tinsley/fe_bar/app/pages/5_Stock_Move_Planner.py
+{
+  "file_path": "/Users/clayton.tinsley/fe_bar/app/pages/5_Stock_Move_Planner.py",
+  "content": "import math\n\nimport pandas as pd\nimport plotly.graph_objects as go\nimport streamlit as st\n\nfrom lib.charts import base_layout\nfrom lib.db import CATALOG, DC_NAMES, GOLD, SILVER, cached_query\n\nSEMANTIC = f\"{CATALOG}.gold_semantic\"\nTARGET_COVER_WEEKS = 8\n\nst.title(\"Stock move planner\")\nst.caption(\"What-if: move stock between DCs. Compares every transport mode on the lane with freight, handling, \"\n           \"insurance and tariff impact (destination duty less drawback) under the chosen tariff scenario, against \"\n           \"the lost sales the move avoids. Logistics and tariff rates are simulated and illustrative, not customs \"\n           \"advice.\")\n\nproducts = cached_query(f\"\"\"\n    SELECT sku, product_name, case_pack, unit_cost_gbp FROM {SILVER}.dim_product\n    WHERE __END_AT IS NULL ORDER BY product_name\"\"\")\nscenarios = cached_query(f\"SELECT DISTINCT scenario FROM {GOLD}.stock_move_cost_matrix ORDER BY 1\").scenario.tolist()\ndc_full = cached_query(f\"SELECT dc_id, dc_name FROM {SILVER}.dim_dc\").set_index(\"dc_id\").dc_name.to_dict()\nprod = products.set_index(\"sku\")\n\nf = st.columns([2.6, 1, 1, 1.4])\nsku = f[0].selectbox(\"SKU - product\", products.sku, format_func=lambda s: f\"{s} - {prod.product_name[s]}\")\norigin = f[1].selectbox(\"From DC\", list(DC_NAMES), index=list(DC_NAMES).index(\"DC-SYD\"), format_func=DC_NAMES.get)\ndest_opts = [d for d in DC_NAMES if d != origin]\ndest = f[2].selectbox(\"To DC\", dest_opts, index=dest_opts.index(\"DC-NOT\") if \"DC-NOT\" in dest_opts else 0,\n                      format_func=DC_NAMES.get)\nscenario = f[3].selectbox(\"Tariff scenario\", scenarios,\n                          index=scenarios.index(\"Baseline\") if \"Baseline\" in scenarios else 0)\n\np = dict(sku=sku, origin=origin, dest=dest, origin_name=dc_full[origin], dest_name=dc_full[dest])\ncase_pack = int(prod.case_pack[sku])\n\ninv = cached_query(f\"\"\"\n    SELECT DC, MEASURE(`Avg On Hand Units`) AS on_hand, MEASURE(`Weekly Burn Rate Units`) AS burn,\n           MEASURE(`Weeks of Supply`) AS wos\n    FROM {SEMANTIC}.inventory_health\n    WHERE `Is Latest Snapshot` AND SKU = :sku AND DC IN (:origin_name, :dest_name) GROUP BY ALL\"\"\",\n    tuple(p.items())).set_index(\"DC\")\nrisk = cached_query(f\"\"\"\n    SELECT MEASURE(`Avg Stockout Probability`) AS stockout_prob, MEASURE(`Expected Lost Sales GBP`) AS exp_lost_sales,\n           MEASURE(`Forward Weeks of Supply`) AS fwd_wos\n    FROM {SEMANTIC}.stockout_risk WHERE SKU = :sku AND DC = :dest_name\"\"\", ((\"sku\", sku), (\"dest_name\", p[\"dest_name\"])))\nrec = cached_query(f\"\"\"\n    SELECT as_of_date, projected_stockout_date FROM {GOLD}.reorder_recommendations\n    WHERE sku = :sku AND dc_id = :dest\"\"\", ((\"sku\", sku), (\"dest\", dest)))\nasp = cached_query(f\"\"\"\n    SELECT revenue_365d_gbp / NULLIF(units_365d, 0) AS asp_gbp FROM {GOLD}.abc_xyz_classification\n    WHERE sku = :sku AND dc_id = :dest\"\"\", ((\"sku\", sku), (\"dest\", dest)))\nmatrix = cached_query(f\"\"\"\n    SELECT scenario, mode, transit_days_mean, freight_per_unit_gbp, handling_per_unit_gbp, insurance_per_unit_gbp,\n           dest_duty_per_unit_gbp, drawback_per_unit_gbp, net_duty_per_unit_gbp, fixed_cost_per_move_total_gbp,\n           min_charge_gbp, unit_cost_gbp, co2_kg_per_unit, duty_basis\n    FROM {GOLD}.stock_move_cost_matrix WHERE sku = :sku AND origin_dc_id = :origin AND dest_dc_id = :dest\n    ORDER BY scenario, mode\"\"\", ((\"sku\", sku), (\"origin\", origin), (\"dest\", dest)))\n\n\ndef stock(dc_id):\n    name = dc_full[dc_id]\n    if name not in inv.index:\n        return 0.0, 0.0, None\n    r = inv.loc[name]\n    return float(r.on_hand or 0), float(r.burn or 0), (None if pd.isna(r.wos) else float(r.wos))\n\n\no_hand, o_burn, o_wos = stock(origin)\nd_hand, d_burn, d_wos = stock(dest)\nsurplus = o_hand - TARGET_COVER_WEEKS * o_burn\nshortfall = TARGET_COVER_WEEKS * d_burn - d_hand\nsuggested = max(0, math.floor(min(surplus, shortfall) / case_pack) * case_pack) if surplus > 0 and shortfall > 0 else 0\n\nstockout_prob = float(risk.stockout_prob.iloc[0]) if len(risk) and pd.notna(risk.stockout_prob.iloc[0]) else None\nexp_lost = float(risk.exp_lost_sales.iloc[0]) if len(risk) and pd.notna(risk.exp_lost_sales.iloc[0]) else 0.0\nas_of = pd.to_datetime(rec.as_of_date.iloc[0]) if len(rec) else None\nstockout_date = pd.to_datetime(rec.projected_stockout_date.iloc[0]) if len(rec) and pd.notna(\n    rec.projected_stockout_date.iloc[0]) else None\nasp_gbp = float(asp.asp_gbp.iloc[0]) if len(asp) and pd.notna(asp.asp_gbp.iloc[0]) else float(prod.unit_cost_gbp[sku]) * 2\n\nst.subheader(\"Stock position (latest snapshot)\")\nc = st.columns(2)\nfor col, dc_id, hand, burn, wos, label in ((c[0], origin, o_hand, o_burn, o_wos, \"From\"),\n                                           (c[1], dest, d_hand, d_burn, d_wos, \"To\")):\n    with col:\n        st.markdown(f\"**{label}: {DC_NAMES[dc_id]}**\")\n        k = st.columns(3)\n        k[0].metric(\"On hand\", f\"{hand:,.0f}\")\n        k[1].metric(\"Weekly burn\", f\"{burn:,.1f}\")\n        k[2].metric(\"Weeks of supply\", \"–\" if wos is None else f\"{wos:,.1f}\")\nk = st.columns(4)\nk[0].metric(f\"Stockout probability at {DC_NAMES[dest]}\", \"–\" if stockout_prob is None else f\"{stockout_prob:.0%}\",\n            help=\"Chance lead-time demand exceeds on hand + on order if no further order is placed\")\nk[1].metric(\"Expected lost sales (no action)\", f\"£{exp_lost:,.0f}\")\nk[2].metric(\"Projected stockout\", \"–\" if stockout_date is None else f\"{stockout_date:%d %b %Y}\")\nk[3].metric(f\"Suggested move (to {TARGET_COVER_WEEKS} wks cover)\", f\"{suggested:,}\",\n            help=f\"min(origin units above {TARGET_COVER_WEEKS} weeks of cover, destination shortfall to \"\n                 f\"{TARGET_COVER_WEEKS} weeks), rounded down to case pack ({case_pack})\")\n\nunits = st.number_input(\"Units to move\", min_value=0, value=int(suggested), step=case_pack,\n                        help=f\"Case pack {case_pack}; origin has {o_hand:,.0f} on hand\")\nif units > o_hand:\n    st.warning(f\"{units:,} units exceeds the {o_hand:,.0f} on hand at {DC_NAMES[origin]}.\")\nif units % case_pack:\n    st.warning(f\"{units:,} is not a multiple of the case pack ({case_pack}).\")\n\n\ndef cost_options(df, n):\n    out = df.copy()\n    out[\"freight_gbp\"] = n * out.freight_per_unit_gbp\n    out[\"freight_and_fixed_gbp\"] = (out.freight_gbp + out.fixed_cost_per_move_total_gbp).clip(lower=out.min_charge_gbp)\n    out[\"handling_gbp\"] = n * out.handling_per_unit_gbp\n    out[\"insurance_gbp\"] = n * out.insurance_per_unit_gbp\n    out[\"dest_duty_gbp\"] = n * out.dest_duty_per_unit_gbp\n    out[\"drawback_gbp\"] = n * out.drawback_per_unit_gbp\n    out[\"net_duty_gbp\"] = n * out.net_duty_per_unit_gbp\n    out[\"total_cost_gbp\"] = out.freight_and_fixed_gbp + out.handling_gbp + out.insurance_gbp + out.net_duty_gbp\n    out[\"cost_per_unit_gbp\"] = out.total_cost_gbp / n if n else float(\"nan\")\n    out[\"landed_uplift_pct\"] = out.cost_per_unit_gbp / out.unit_cost_gbp\n    out[\"co2_kg\"] = n * out.co2_kg_per_unit\n    out[\"arrives\"] = (as_of + pd.to_timedelta(out.transit_days_mean, unit=\"D\")) if as_of is not None else pd.NaT\n    out[\"before_stockout\"] = (out.arrives <= stockout_date) if stockout_date is not None else True\n    return out\n\n\ndef best_option(opts):\n    timely = opts[opts.before_stockout]\n    return (timely if len(timely) else opts).sort_values(\"total_cost_gbp\").iloc[0] if len(opts) else None\n\n\nif matrix.empty:\n    st.info(\"No rate card for this SKU on this lane.\")\n    st.stop()\n\nopts = cost_options(matrix[matrix.scenario == scenario], units)\nbest = best_option(opts)\n\nst.subheader(\"Move options\")\nif stockout_date is not None and not opts.before_stockout.any():\n    st.caption(f\"No mode arrives before the projected stockout on {stockout_date:%d %b}; the cheapest overall is \"\n               \"highlighted (the move shortens the stockout rather than preventing it).\")\nshow = opts.assign(\n    choice=[\"★ best\" if m == best[\"mode\"] else \"\" for m in opts[\"mode\"]],\n    arrives=opts.arrives.dt.date if as_of is not None else None,\n)[[\"choice\", \"mode\", \"transit_days_mean\", \"arrives\", \"before_stockout\", \"freight_and_fixed_gbp\", \"handling_gbp\",\n   \"insurance_gbp\", \"dest_duty_gbp\", \"drawback_gbp\", \"net_duty_gbp\", \"total_cost_gbp\", \"cost_per_unit_gbp\",\n   \"landed_uplift_pct\", \"co2_kg\", \"duty_basis\"]].sort_values(\"total_cost_gbp\")\nmoney = st.column_config.NumberColumn(format=\"£%.0f\")\nst.dataframe(\n    show.style.apply(lambda r: [\"font-weight: 600\" if r.choice else \"\" for _ in r], axis=1),\n    hide_index=True, use_container_width=True,\n    column_config={\n        \"choice\": \"\", \"mode\": \"Mode\", \"transit_days_mean\": st.column_config.NumberColumn(\"Transit days\", format=\"%.0f\"),\n        \"arrives\": \"Arrives\", \"before_stockout\": \"Before stockout\",\n        \"freight_and_fixed_gbp\": st.column_config.NumberColumn(\"Freight + fixed £\", format=\"£%.0f\",\n                                                               help=\"Per-kg freight + fixed charge and customs \"\n                                                                    \"fee per move, at least the minimum charge\"),\n        \"handling_gbp\": money, \"insurance_gbp\": money,\n        \"dest_duty_gbp\": st.column_config.NumberColumn(\"Destination duty £\", format=\"£%.0f\"),\n        \"drawback_gbp\": st.column_config.NumberColumn(\"Drawback £\", format=\"£%.0f\",\n                                                      help=\"Duty paid entering the origin, recovered on re-export\"),\n        \"net_duty_gbp\": st.column_config.NumberColumn(\"Net tariff impact £\", format=\"£%.0f\"),\n        \"total_cost_gbp\": st.column_config.NumberColumn(\"Total cost £\", format=\"£%.0f\"),\n        \"cost_per_unit_gbp\": st.column_config.NumberColumn(\"Cost / unit £\", format=\"£%.2f\"),\n        \"landed_uplift_pct\": st.column_config.NumberColumn(\"Uplift vs unit cost\", format=\"percent\"),\n        \"co2_kg\": st.column_config.NumberColumn(\"CO2 kg\", format=\"%.0f\"), \"duty_basis\": \"Duty basis\",\n    })\n\nst.subheader(\"Decision\")\navoided = min(exp_lost, units * asp_gbp)\nnet = avoided - float(best.total_cost_gbp)\nd = st.columns(4)\nd[0].metric(\"Best option\", f\"{best['mode']} · {best.transit_days_mean:.0f} days\")\nd[1].metric(\"Total move cost\", f\"£{best.total_cost_gbp:,.0f}\")\nd[2].metric(\"Lost sales avoided\", f\"£{avoided:,.0f}\",\n            help=f\"Expected lost sales at {DC_NAMES[dest]}, capped at units moved x ASP (£{asp_gbp:,.2f})\")\nd[3].metric(\"Net benefit\", f\"£{net:,.0f}\", delta=\"move\" if net > 0 else \"don't move\",\n            delta_color=\"normal\" if net > 0 else \"inverse\")\n\nsens = pd.DataFrame([dict(scenario=s, **best_option(cost_options(g, units))[[\"mode\", \"total_cost_gbp\",\n                                                                               \"net_duty_gbp\"]].to_dict())\n                     for s, g in matrix.groupby(\"scenario\")])\nfig = go.Figure(go.Bar(\n    x=sens.total_cost_gbp, y=sens.scenario, orientation=\"h\",\n    marker_color=[\"#2a78d6\" if s == scenario else \"#8a8984\" for s in sens.scenario],\n    text=[f\"£{v:,.0f} ({m})\" for v, m in zip(sens.total_cost_gbp, sens[\"mode\"])], textposition=\"outside\",\n    customdata=sens.net_duty_gbp,\n    hovertemplate=\"%{y}: £%{x:,.0f} total, £%{customdata:,.0f} net tariff<extra></extra>\"))\nbase_layout(fig, f\"Tariff sensitivity: best-mode cost for {units:,} units\", None, height=260)\nfig.update_xaxes(tickprefix=\"£\", tickformat=\",.0f\", showgrid=True, gridcolor=\"rgba(128,128,128,0.18)\")\nfig.update_yaxes(title=None, gridcolor=\"rgba(0,0,0,0)\")\nst.plotly_chart(fig, use_container_width=True)\n"
+}
+
+----- TOOL CALL: Bash - Register page in navigation and check syntax
+{
+  "command": "cd ~/fe_bar && grep -n \"CATALOG\\|^GOLD\\|^SILVER\" app/lib/db.py | head -3; python3 -I - <<'EOF'\np=\"app/app.py\"; s=open(p).read()\na='''    st.Page(\"pages/4_Ask_Genie.py\", title=\"Ask Genie\", icon=\"💬\"),'''\nassert a in s\ns=s.replace(a,'''    st.Page(\"pages/5_Stock_Move_Planner.py\", title=\"Stock move planner\", icon=\"🚚\"),\n'''+a)\nopen(p,\"w\").write(s)\nEOF\npython3 -I -c \"import ast;[ast.parse(open(f).read()) for f in ['app/app.py','app/pages/5_Stock_Move_Planner.py']]\" && echo parses; cat app/app.py",
+  "description": "Register page in navigation and check syntax"
+}
+----- TOOL RESULT
+File created successfully at: /Users/clayton.tinsley/fe_bar/app/pages/5_Stock_Move_Planner.py (file state is current in your context — no need to Read it back)
+----- TOOL RESULT
+11:CATALOG = os.getenv("GW_CATALOG", "fe_bar_tinsley_catalog")
+12:GOLD, SILVER = f"{CATALOG}.gold", f"{CATALOG}.silver"
+parses
+import streamlit as st
+
+st.set_page_config(page_title="GW Reorder Planner", page_icon="⚔️", layout="wide")
+
+pages = st.navigation([
+    st.Page("pages/1_Overview.py", title="Network overview", icon="📊", default=True),
+    st.Page("pages/2_Reorder_Recommendations.py", title="Reorder recommendations", icon="📦"),
+    st.Page("pages/3_SKU_Drilldown.py", title="SKU drilldown", icon="🔎"),
+    st.Page("pages/5_Stock_Move_Planner.py", title="Stock move planner", icon="🚚"),
+    st.Page("pages/4_Ask_Genie.py", title="Ask Genie", icon="💬"),
+])
+
+with st.sidebar:
+    st.caption("Games Workshop distribution · mock data · medallion on Unity Catalog")
+
+pages.run()
+
+===== ASSISTANT  2026-12-18 16:00:38 =====
+The page parses and is registered. I'll run the page's cost logic offline on the verified rows, for the example SKU on Sydney → Nottingham:
+
+----- TOOL CALL: Bash - Compute example move result offline
+{
+  "command": "cd ~/fe_bar && python3 -I - <<'EOF'\nrows = [(\"Air\",7,9.1703,0.35,0.089,0.0,212.53,176.0),(\"Courier\",4,17.4394,0.35,0.0534,0.0,81.65,66.0),(\"Sea\",38,0.6819,0.35,0.1068,0.0,822.6,792.0)]\nimport datetime as dt\nas_of, so = dt.date(2026,10,31), dt.date(2026,11,7)\no_hand,o_burn,d_hand,d_burn,cp = 5,3,5,4.5,4\nsurplus, short = o_hand-8*o_burn, 8*d_burn-d_hand\nprint(\"surplus\",surplus,\"shortfall\",short,\"suggested\",0 if surplus<=0 or short<=0 else (min(surplus,short)//cp)*cp)\nfor n in (4,):\n    best=None\n    for m,t,fr,h,ins,duty,fix,minc in rows:\n        total=max(n*fr+fix,minc)+n*h+n*ins+n*duty\n        on=as_of+dt.timedelta(days=t)<=so\n        print(m,t,\"days arrives\",as_of+dt.timedelta(days=t),\"before stockout\",on,\"total £%.0f\"%total)\n        if on and (best is None or total<best[1]): best=(m,total)\n    avoided=min(1120.78,n*85.886)\n    print(\"best\",best,\"avoided £%.0f\"%avoided,\"net £%.0f\"%(avoided-best[1]))\nEOF",
+  "description": "Compute example move result offline"
+}
+----- TOOL RESULT
+surplus -19 shortfall 31.0 suggested 0
+Air 7 days arrives 2026-11-07 before stockout True total £251
+Courier 4 days arrives 2026-11-04 before stockout True total £153
+Sea 38 days arrives 2026-12-08 before stockout False total £827
+best ('Courier', 153.02120000000002) avoided £344 net £191
+
+===== ASSISTANT  2026-12-18 16:00:57 =====
+I built the "Stock move planner" page and registered it in the app navigation (🚚, between SKU drilldown and Ask Genie). The page parses and every query it runs works against the warehouse; I haven't run it in Streamlit or deployed anything.
+
+**Files changed:** only `app/pages/5_Stock_Move_Planner.py` (new) and `app/app.py`. Nothing deployed, committed or pushed.
+
+**What it does:**
+- **Inputs:** SKU (searchable, labelled "SKU - product"), From DC, To DC (the list excludes the origin), units (defaults to the suggested quantity, steps by case pack), and tariff scenario (defaults to Baseline).
+- **Stock position:** on hand, weekly burn and weeks of supply at both DCs, plus the destination's stockout probability, expected lost sales, projected stockout date and the suggested move. The suggestion is the smaller of the origin's units above 8 weeks of cover and the destination's shortfall to 8 weeks, rounded down to case pack, never below 0.
+- **Options table:** one row per mode on the lane, showing transit time, freight plus fixed cost (raised to the minimum charge if needed), handling, insurance, destination duty, drawback, net tariff impact, total cost, cost per unit, uplift over unit cost, CO2 and duty basis. The best option is the cheapest one that arrives before the projected stockout. If none do, it highlights the cheapest overall and says so.
+- **Decision:** best mode, total cost, lost sales avoided (capped at units × average selling price), and net benefit marked "move" or "don't move". A bar chart shows the best-mode cost under each tariff scenario.
+- **Warnings and caption:** it warns if units exceed origin on hand or aren't a case-pack multiple. The caption says logistics and tariff rates are simulated and illustrative, not customs advice.
+
+**SQL verified:** I ran each query against the warehouse with the example values filled in, and all succeed:
+- product list from `silver.dim_product`
+- tariff scenarios from `gold.stock_move_cost_matrix` (returns all four)
+- DC names from `silver.dim_dc`
+- `gold_semantic.inventory_health` with `MEASURE()` and `Is Latest Snapshot`
+- `gold_semantic.stockout_risk`
+- projected stockout date from `gold.reorder_recommendations`
+- average selling price from `gold.abc_xyz_classification`
+- the lane's cost-matrix rows
+
+**Example: Combat Patrol: Adeptus Mechanicus (GW-71-019), Sydney → Nottingham, Baseline.** The figures come from the verified rows. I calculated the decision numbers outside the app with the page's formulas.
+- **Stock:** Sydney has 5 on hand, burns 3 a week (1.7 weeks of supply). Nottingham has 5 on hand, burns 4.5 a week (1.1 weeks).
+- **Risk at Nottingham:** 96.5% stockout probability, £1,121 expected lost sales, projected stockout 7 Nov 2026 (snapshot 31 Oct).
+- **Suggested move is 0 units.** Sydney is itself below 8 weeks of cover, so the page correctly advises against draining it.
+- **For a manual 1-case move (4 units):**
+
+| Mode | Arrives | Before stockout | Total cost |
+|---|---|---|---|
+| Courier (best) | 4 Nov | yes | £153 |
+| Air | 7 Nov | yes | £251 |
+| Sea | 8 Dec | no | £827 |
+
+  Lost sales avoided would be £344 (4 units × £85.89 average selling price), for a net benefit of £191.
+- **Tariff:** £0 net tariff impact in every scenario, because UK-origin goods returning to the UK get returned-goods relief. The sensitivity chart is flat on this lane.

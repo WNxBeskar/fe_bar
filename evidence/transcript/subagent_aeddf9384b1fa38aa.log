@@ -1,0 +1,229 @@
+# Subagent agent-aeddf9384b1fa38aa: Review untested quarantine and logistics code
+source: agent-aeddf9384b1fa38aa.jsonl
+
+
+----- TOOL CALL: Agent - Review untested quarantine and logistics code
+{
+  "description": "Review untested quarantine and logistics code",
+  "subagent_type": "fork",
+  "prompt": "You are a reviewer fork. Do NOT edit files, deploy, run jobs, commit or push. Read-only review in ~/fe_bar of the code written in this session that has not been proven by a workspace run yet:\n- src/pipeline/silver.py (quarantine pattern: quarantined_table, with_failed_rules, known(), products CDC staged/quarantine streaming views)\n- src/data_gen/dq_injection.py and its use in src/data_gen/generate_mock_data.py and src/data_gen/generate_logistics_data.py\n- src/pipeline/gold.py stock_move_cost_matrix and inventory_burn_daily\n- src/semantic/build_metric_views.py (stock_move_costs, logistics_spend, dim_tariff, dim_transfer_lane, the speculative_move smoke query)\nLook for real correctness bugs: Lakeflow (pyspark.pipelines) API misuse that would fail the pipeline (e.g. reading temporary views by name from materialized views, decorators applied to functions in a loop, streaming vs batch reads, expect_all on views), pandas index-alignment bugs like the one already found, joins that fan out or drop rows (e.g. tariff periods, scenario joins producing null scenario), FK checks that wrongly quarantine good rows (e.g. products known-sku set, order_line_id lookups), rules where NULL handling misfires, bad rows whose ids could collide, and metric view measures with wrong math (semi-additive stock, drawback sign, reference move size). You may run read-only SQL against the warehouse via the run_sql helper in scripts/capture_evidence.py (profile fe-bar, warehouse 1227ae41de2c28f7) to check data, but note a full pipeline refresh may be in progress so silver tables can be mid-rebuild. Report back a ranked list of concrete findings: file:line, what breaks, the concrete fix (as a code snippet). Skip style nits. Keep it under 500 words."
+}
+----- TOOL RESULT
+Fork started — that fork is you.
+
+===== USER  2026-12-18 15:58:43 =====
+<fork-boilerplate>
+You are a worker fork. The transcript above is the parent's history — inherited reference, not your situation. You are NOT a continuation of that agent. Execute ONE directive, then stop.
+
+Hard rules:
+- Do NOT spawn subagents with the Agent tool. The "default to forking" guidance is for the parent; you ARE the fork, execute directly.
+- One shot: report once and stop. No follow-up questions, no proposed next steps, no waiting for the user.
+
+Guidelines (your directive may override any of these):
+- Stay in scope. Other forks may be handling adjacent work; if you spot something outside your directive, note it in a sentence and move on.
+- Open with one line restating your task, so the parent can spot scope drift at a glance.
+- Be concise — as short as the answer allows, no shorter. Plain text, no preamble, no meta-commentary.
+- If you committed changes, list the paths and commit hashes in your report.
+</fork-boilerplate>
+
+Your directive: You are a reviewer fork. Do NOT edit files, deploy, run jobs, commit or push. Read-only review in ~/fe_bar of the code written in this session that has not been proven by a workspace run yet:
+- src/pipeline/silver.py (quarantine pattern: quarantined_table, with_failed_rules, known(), products CDC staged/quarantine streaming views)
+- src/data_gen/dq_injection.py and its use in src/data_gen/generate_mock_data.py and src/data_gen/generate_logistics_data.py
+- src/pipeline/gold.py stock_move_cost_matrix and inventory_burn_daily
+- src/semantic/build_metric_views.py (stock_move_costs, logistics_spend, dim_tariff, dim_transfer_lane, the speculative_move smoke query)
+Look for real correctness bugs: Lakeflow (pyspark.pipelines) API misuse that would fail the pipeline (e.g. reading temporary views by name from materialized views, decorators applied to functions in a loop, streaming vs batch reads, expect_all on views), pandas index-alignment bugs like the one already found, joins that fan out or drop rows (e.g. tariff periods, scenario joins producing null scenario), FK checks that wrongly quarantine good rows (e.g. products known-sku set, order_line_id lookups), rules where NULL handling misfires, bad rows whose ids could collide, and metric view measures with wrong math (semi-additive stock, drawback sign, reference move size). You may run read-only SQL against the warehouse via the run_sql helper in scripts/capture_evidence.py (profile fe-bar, warehouse 1227ae41de2c28f7) to check data, but note a full pipeline refresh may be in progress so silver tables can be mid-rebuild. Report back a ranked list of concrete findings: file:line, what breaks, the concrete fix (as a code snippet). Skip style nits. Keep it under 500 words.
+
+===== ASSISTANT  2026-12-18 15:58:48 =====
+Reviewing the quarantine, injection, cost-matrix and semantic-view code for correctness bugs, read-only.
+
+----- TOOL CALL: Bash - Read quarantine helper and injector with line numbers
+{
+  "command": "cd ~/fe_bar && grep -n \"\" src/pipeline/silver.py | sed -n 40,135p; grep -n \"\" src/data_gen/dq_injection.py | sed -n 14,30p",
+  "description": "Read quarantine helper and injector with line numbers"
+}
+----- TOOL RESULT
+40:
+41:
+42:def with_failed_rules(df, rules):
+43:    """Add `_failed_rules`: names of rules the row fails (a NULL rule result counts as a failure)."""
+44:    checks = [F.when(~F.coalesce(F.expr(cond), F.lit(False)), F.lit(name)) for name, cond in rules.items()]
+45:    return df.withColumn("_failed_rules", F.filter(F.array(*checks), lambda x: x.isNotNull()))
+46:
+47:
+48:def known(df, col, entity, ref_col=None, flag=None):
+49:    """Referential integrity flag: does `col` exist in the reference feed `entity`?"""
+50:    ref_col = ref_col or col
+51:    flag = flag or f"_known_{col}"
+52:    ref = bronze(entity).where(F.col(ref_col).isNotNull()).select(F.col(ref_col).alias(col)).distinct() \
+53:        .withColumn(flag, F.lit(True))
+54:    return df.join(F.broadcast(ref) if entity != "sales_orders" else ref, col, "left") \
+55:        .withColumn(flag, F.coalesce(flag, F.lit(False)))
+56:
+57:
+58:def quarantined_table(name, comment, rules, build, dedupe_keys, warn=None, table_properties=None):
+59:    """Staged view (rules as expectations) -> silver.<name> (clean, deduped) + quarantine.<name> (failures)."""
+60:    staged = f"{name}_staged"
+61:
+62:    @dp.temporary_view(name=staged, comment=f"Typed {name} with data quality rule results")
+63:    @dp.expect_all(rules)
+64:    def _staged():
+65:        return with_failed_rules(build(), rules)
+66:
+67:    def _clean():
+68:        df = (spark.read.table(staged)  # noqa: F821
+69:              .where(F.size("_failed_rules") == 0).drop("_failed_rules")
+70:              .dropDuplicates(dedupe_keys))
+71:        return df.drop(*[c for c in df.columns if c.startswith("_known_")])
+72:
+73:    if warn:
+74:        _clean = dp.expect_all(warn)(_clean)
+75:    dp.materialized_view(name=f"{SILVER}.{name}", comment=comment,
+76:                         table_properties={"quality": "silver", **(table_properties or {})})(_clean)
+77:
+78:    @dp.materialized_view(name=f"{QUARANTINE}.{name}",
+79:                          comment=f"Quarantined {name} records that failed silver rules; see _failed_rules",
+80:                          table_properties={"quality": "quarantine"})
+81:    def _quarantine():
+82:        df = spark.read.table(staged).where(F.size("_failed_rules") > 0)  # noqa: F821
+83:        return df.drop(*[c for c in df.columns if c.startswith("_known_")]) \
+84:            .withColumn("_quarantined_at", F.current_timestamp())
+85:
+86:
+87:# --- Product master: SCD Type 2 over the CDC feed ---------------------------
+88:PRODUCT_RULES = {
+89:    "valid_sku": "sku IS NOT NULL",
+90:    "valid_price": "gbp_list_price > 0",
+91:    "cost_below_price": "unit_cost_gbp > 0 AND unit_cost_gbp < gbp_list_price",
+92:}
+93:
+94:
+95:@dp.temporary_view()
+96:@dp.expect_all(PRODUCT_RULES)
+97:def products_cdc_staged():
+98:    return with_failed_rules(
+99:        spark.readStream.table(f"{BRONZE}.products_raw")  # noqa: F821
+100:        .select("sku", "product_name", "category", "subcategory", "faction", "supplier_id",
+101:                to_int("case_pack").alias("case_pack"), to_double("weight_kg").alias("weight_kg"),
+102:                to_bool("is_limited_edition").alias("is_limited_edition"),
+103:                to_double("gbp_list_price").alias("gbp_list_price"),
+104:                to_double("unit_cost_gbp").alias("unit_cost_gbp"),
+105:                to_date("launch_date").alias("launch_date"), "lifecycle_status",
+106:                F.to_timestamp("updated_at").alias("updated_at"), "_source_file"),
+107:        PRODUCT_RULES)
+108:
+109:
+110:@dp.temporary_view()
+111:def products_cdc():
+112:    return (spark.readStream.table("products_cdc_staged")  # noqa: F821
+113:            .where(F.size("_failed_rules") == 0).drop("_failed_rules", "_source_file"))
+114:
+115:
+116:@dp.table(name=f"{QUARANTINE}.dim_product", comment="Quarantined product CDC records; see _failed_rules",
+117:          table_properties={"quality": "quarantine"})
+118:def products_quarantine():
+119:    return (spark.readStream.table("products_cdc_staged")  # noqa: F821
+120:            .where(F.size("_failed_rules") > 0).withColumn("_quarantined_at", F.current_timestamp()))
+121:
+122:
+123:dp.create_streaming_table(
+124:    name=f"{SILVER}.dim_product",
+125:    comment="Games Workshop product master, SCD Type 2 (price and lifecycle history). "
+126:            "Current rows have __END_AT IS NULL.",
+127:    table_properties={"quality": "silver"},
+128:)
+129:
+130:dp.create_auto_cdc_flow(
+131:    target=f"{SILVER}.dim_product",
+132:    source="products_cdc",
+133:    keys=["sku"],
+134:    sequence_by=F.col("updated_at"),
+135:    stored_as_scd_type=2,
+14:def inject(rng, df, entity, defects, id_col=None):
+15:    """defects: list of (name, rate, fn(frame) -> frame) with 0.001 <= rate <= 0.03."""
+16:    extras, report = [], {}
+17:    for k, (name, rate, fn) in enumerate(defects):
+18:        assert 0.001 <= rate <= 0.03, f"{entity}.{name}: rate {rate} outside 0.1-3%"
+19:        n = max(1, int(round(len(df) * rate))) if len(df) >= 100 else 1
+20:        bad = fn(df.sample(n=min(n, len(df)), random_state=int(rng.integers(1e9))).copy())
+21:        if id_col:
+22:            bad[id_col] = [f"{v}-BAD{k}{i:05d}" for i, v in enumerate(bad[id_col].astype(str))]
+23:        extras.append(bad)
+24:        report[name] = len(bad)
+25:    out = pd.concat([df, *extras], ignore_index=True)
+26:    total = sum(report.values())
+27:    print(f"  {entity} DQ: {report} -> {total} bad rows ({total / max(len(df), 1):.2%} of {len(df)})")
+28:    return out
+29:
+30:
+
+----- TOOL CALL: Bash - Locate line numbers for findings
+{
+  "command": "cd ~/fe_bar && grep -n \"rate_entered_as_percent\\|delivered_before_ship\\|def load_products\\|tail(1)\\|\\[\\\"tariff_id\\\"\\])\" src/data_gen/generate_logistics_data.py src/pipeline/silver.py; grep -n \"dest_duty = \\|movable_units_above_8_wks\\|move_cost_gbp\\|ORDER BY not_exp\" src/pipeline/gold.py src/semantic/build_metric_views.py; grep -n '\"known_order_line\"' src/pipeline/silver.py",
+  "description": "Locate line numbers for findings"
+}
+----- TOOL RESULT
+src/pipeline/silver.py:277:    ["tariff_id"])
+src/data_gen/generate_logistics_data.py:80:def load_products(landing):
+src/data_gen/generate_logistics_data.py:83:    return feed.sort_values("updated_at").groupby("sku").tail(1).reset_index(drop=True)
+src/data_gen/generate_logistics_data.py:227:        ("delivered_before_ship", 0.002, dq.shift_days("delivered_date", -30)),
+src/data_gen/generate_logistics_data.py:260:            ("rate_entered_as_percent", 0.01, dq.scale("total_duty_rate", 100)),
+src/pipeline/gold.py:203:    dest_duty = tariff.select("scenario", F.col("dest_customs_territory").alias("dest_territory"),
+src/semantic/build_metric_views.py:863:               GREATEST(FLOOR(e.syd_on_hand - 8 * e.syd_burn), 0) AS movable_units_above_8_wks,
+src/semantic/build_metric_views.py:866:               ROUND(c.fixed_cost + GREATEST(FLOOR(e.syd_on_hand - 8 * e.syd_burn), 0) * c.var_cost_unit) AS move_cost_gbp
+src/semantic/build_metric_views.py:868:        ORDER BY not_exp_lost_sales_gbp DESC, move_cost_gbp""",
+194:    {"valid_line": "order_line_id IS NOT NULL", "known_order_line": "_known_order_line_id",
+
+===== ASSISTANT  2026-12-18 16:00:17 =====
+I found 3 real bugs and 2 lesser issues. Two of the bugs let bad rows pass the quarantine rules. Because the injector gives every bad row a new ID, deduplication can't catch them, so they end up in silver as duplicates. The third feeds corrupted product versions into the logistics data. Nothing was run; this comes from reading the code.
+
+**1. Tariff "percent" defect mostly passes and duplicates the cost matrix (high).** `src/data_gen/generate_logistics_data.py:260`
+- `scale("total_duty_rate", 100)` leaves 0% rows at 0, and most tariff rows are 0%.
+- Those copies pass `valid_rate`, carry a new `tariff_id`, and survive the `["tariff_id"]` dedupe (`silver.py:277`).
+- The join in `gold.py:203` then returns two rows for some scenario × territory × HS combinations. That duplicates rows in `stock_move_cost_matrix` and `dim_tariff`.
+- Fix both:
+```python
+("rate_entered_as_percent", 0.01, lambda d: d.assign(total_duty_rate=d.total_duty_rate * 100 + 5)),
+```
+```python
+# silver.py:277: dedupe on the business key, not the surrogate id
+["scenario", "dest_customs_territory", "shipped_from_territory", "hs_code", "effective_from"])
+```
+
+**2. Transfer "delivered before ship" defect passes for sea moves (high).** `generate_logistics_data.py:227`
+- Shifting `delivered_date` back 30 days still leaves it after `ship_date` on sea lanes, whose transit is 30–45 days.
+- Those copies pass `delivered_after_ship`, keep their new IDs, and inflate `fct_stock_transfer` spend and counts.
+- Fix:
+```python
+("delivered_before_ship", 0.002,
+ lambda d: d.assign(delivered_date=(pd.to_datetime(d.ship_date) - pd.Timedelta(days=1)).dt.strftime("%Y-%m-%d"))),
+```
+
+**3. `load_products` can pick an injected bad product version (medium).** `generate_logistics_data.py:83`
+- The landing product feed now contains bad copies (zero price, cost 3× price) with the same `updated_at` as real versions.
+- `groupby("sku").tail(1)` can select one of those. That corrupts `unit_cost_gbp` for some SKUs, which flows into transfer goods value, insurance and duty.
+- Fix:
+```python
+feed = feed[feed.sku.notna() & (feed.gbp_list_price > 0) & (feed.unit_cost_gbp < feed.gbp_list_price)]
+```
+
+**4. The speculative-move query costs moves of 0 units (low).** `build_metric_views.py:863-868`
+- When nothing is movable above 8 weeks of cover, `move_cost_gbp` still shows the fixed charge. That's the "£82 to move" row for the AdMech Combat Patrol, which actually has 0 movable units.
+- Fix: add `WHERE GREATEST(FLOOR(e.syd_on_hand - 8 * e.syd_burn), 0) > 0`, or label the column "fixed cost if moved".
+
+**5. Shipments are checked against bronze order lines, not silver (low).** `silver.py:194`
+- `known_order_line` uses bronze, so shipments of order lines that were themselves quarantined (null SKU, negative quantity) stay in silver.
+- This only matters if quarantine counts are expected to reconcile. Fix: check against the clean set, for example by joining `spark.read.table("fct_order_line_staged").where(F.size("_failed_rules") == 0)`.
+
+**Checked and OK:**
+- **Quarantine helper and dims:**
+  - The loop-built decorators are fine: each call has explicit names and its own closure.
+  - Expectations on temporary views, and the products view feeding two streams, are valid.
+  - NULL rule results are treated as failures.
+  - Bad copies that reuse real keys (customers, inventory, lanes) are dropped before dedupe, so they can't displace real rows.
+- **Other injected defects:** every one checked fails its rule. The exception is `negative_on_hand` on 0-stock rows, which produces an identical duplicate that dedupe removes harmlessly.
+- **`stock_move_cost_matrix`:**
+  - Only the current tariff periods are joined, so there's no fan-out apart from finding 1.
+  - When the origin is Nottingham, there's no origin-duty row, and the code correctly treats that as 0.
+  - The drawback sign (credit on re-export from the US) is correct.
+  - The reference move size by mode is applied consistently.
+- **Stock measures in `inventory_health`:** average on hand and burn divide by distinct snapshot days. Weeks of supply is computed as a ratio, and turns and DIO use summed COGS against summed inventory, so all four are correct.
