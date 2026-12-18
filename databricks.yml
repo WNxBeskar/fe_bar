@@ -1,0 +1,57 @@
+bundle:
+  name: gw_supply_chain
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog that holds all medallion layers
+    default: fe_bar_tinsley_catalog
+  warehouse_id:
+    description: Serverless SQL warehouse used by the app, Genie and SQL tasks
+  start_date:
+    default: "2024-11-01"
+  end_date:
+    default: "2026-10-31"
+
+targets:
+  # No `mode: development` on purpose: it would prefix schema names (dev_<user>_bronze)
+  # and break the fixed catalog.schema references used by the pipeline, Genie and app.
+  dev:
+    default: true
+    workspace:
+      profile: fe-bar
+    variables:
+      warehouse_id: 1227ae41de2c28f7  # Serverless Starter Warehouse in the fe-bar workspace
+
+resources:
+  schemas:
+    bronze:
+      catalog_name: ${var.catalog}
+      name: bronze
+      comment: Raw landed supply chain data (Auto Loader)
+    silver:
+      catalog_name: ${var.catalog}
+      name: silver
+      comment: Cleaned, conformed supply chain entities
+    gold:
+      catalog_name: ${var.catalog}
+      name: gold
+      comment: Business-ready aggregates, forecasts and reorder recommendations
+    quarantine:
+      catalog_name: ${var.catalog}
+      name: quarantine
+      comment: Records that failed silver data quality rules, tagged with _failed_rules; data stewards only
+    ml:
+      catalog_name: ${var.catalog}
+      name: ml
+      comment: Registered demand forecasting models
+
+  volumes:
+    raw_landing:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.bronze.name}
+      name: raw_landing
+      volume_type: MANAGED
+      comment: Landing zone for mock Games Workshop supply chain files
