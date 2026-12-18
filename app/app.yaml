@@ -4,9 +4,9 @@ env:
     valueFrom: sql-warehouse
   - name: GW_CATALOG
     value: fe_bar_tinsley_catalog
-  # Paste the space_id printed by src/genie/create_genie_space.py, then redeploy
+  # Bundle-managed Genie space (resources/genie.yml), injected through the app's genie-space resource
   - name: GENIE_SPACE_ID
-    value: "01f1faf326dc1d7fa8b69ab67a8ddf37"
+    valueFrom: genie-space
   # Lakebase Autoscaling endpoint; PGHOST/PGDATABASE/PGUSER are injected by the `postgres` app resource
   - name: LAKEBASE_ENDPOINT
     value: projects/gw-supply/branches/production/endpoints/primary
