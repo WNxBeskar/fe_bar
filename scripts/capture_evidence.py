@@ -3,6 +3,7 @@ app status (JSON). Standard library only; uses the Databricks CLI.
 
   python3 scripts/capture_evidence.py sql      --warehouse-id <id>
   python3 scripts/capture_evidence.py semantic --warehouse-id <id>
+  python3 scripts/capture_evidence.py dashboard --warehouse-id <id>
   python3 scripts/capture_evidence.py job-logs --job gw_forecast_and_reorder --prefix 02_forecast
   python3 scripts/capture_evidence.py genie    --space-id <id>
   python3 scripts/capture_evidence.py status
@@ -187,6 +188,15 @@ def cmd_semantic(a):
         write(f"sql/semantic_{name}.csv", to_csv(cols, rows))
 
 
+def cmd_dashboard(a):
+    import sys
+    sys.path.insert(0, str(EVIDENCE.parent / "src" / "dashboards"))
+    from build_supply_chain_overview import datasets
+    for name, (_, q) in datasets(a.catalog).items():
+        cols, rows = run_sql(a.profile, a.warehouse_id, q)
+        write(f"dashboard/{name}.csv", to_csv(cols, rows))
+
+
 def cmd_job_logs(a):
     job_id = bundle_ids(a.profile)[a.job]
     run_id = a.run_id or cli(a.profile, "jobs", "list-runs", "--job-id", str(job_id), "--limit", "1",
@@ -257,7 +267,7 @@ def cmd_status(a):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("step", choices=["sql", "semantic", "job-logs", "genie", "status"])
+    p.add_argument("step", choices=["sql", "semantic", "dashboard", "job-logs", "genie", "status"])
     p.add_argument("--profile", default="fe-bar")
     p.add_argument("--catalog", default="fe_bar_tinsley_catalog")
     p.add_argument("--warehouse-id")
@@ -267,7 +277,7 @@ def main():
     p.add_argument("--space-id")
     p.add_argument("--only", nargs="*")
     a = p.parse_args()
-    {"sql": cmd_sql, "semantic": cmd_semantic, "job-logs": cmd_job_logs, "genie": cmd_genie,
+    {"sql": cmd_sql, "semantic": cmd_semantic, "dashboard": cmd_dashboard, "job-logs": cmd_job_logs, "genie": cmd_genie,
      "status": cmd_status}[a.step](a)
 
 
