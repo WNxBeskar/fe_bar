@@ -1,5 +1,5 @@
 """Build notebooks/architecture_and_docs.py, a Databricks source-format notebook, from docs/*.md, so the notebook and
-the Markdown docs never drift. Mermaid blocks render in Databricks Markdown cells. The notebook ends with live check
+the Markdown docs never drift. Cells with Mermaid diagrams become %md-sandbox cells that render them with mermaid.js. The notebook ends with live check
 cells (lineage, quarantine, Lakebase sync, model) to run in the workspace.
 
   python3 scripts/build_docs_notebook.py
@@ -67,10 +67,26 @@ def md_cells(text):
     return [p.strip() for p in parts if p.strip()]
 
 
+MERMAID_JS = """<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: false });
+await mermaid.run();
+</script>"""
+
+
+def mermaid_html(body):
+    """Databricks %md cells don't render ```mermaid fences: use a %md-sandbox cell with <pre class="mermaid"> blocks
+    and load Mermaid in the cell (GitHub renders the fences in docs/*.md directly)."""
+    body = re.sub(r"```mermaid\n(.*?)```", lambda m: f'<pre class="mermaid">\n{m.group(1)}</pre>', body, flags=re.S)
+    return body.rstrip() + "\n\n" + MERMAID_JS
+
+
 def cell(kind, body):
     if kind == "py":
         return body
-    prefix = "%md" if kind == "md" else "%sql"
+    if kind == "md" and "```mermaid" in body:
+        kind, body = "md-sandbox", mermaid_html(body)
+    prefix = {"md": "%md", "md-sandbox": "%md-sandbox", "sql": "%sql"}[kind]
     lines = [prefix] + body.splitlines()
     return "\n".join("# MAGIC " + line if line else "# MAGIC" for line in lines)
 
