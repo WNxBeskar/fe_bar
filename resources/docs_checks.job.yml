@@ -1,0 +1,11 @@
+resources:
+  jobs:
+    gw_docs_live_checks:
+      name: gw_supply_chain_docs_live_checks
+      description: Run the architecture and docs notebook's live checks (lineage, quarantine, Lakebase sync, metric views, model)
+      tasks:
+        - task_key: live_checks
+          notebook_task:
+            notebook_path: ../notebooks/architecture_and_docs.py
+            base_parameters:
+              catalog: ${var.catalog}
