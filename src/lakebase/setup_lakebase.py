@@ -1,15 +1,29 @@
-"""One-time Lakebase setup after `bundle deploy`: create the planner decision table and grant the app's
-service principal access to it and to the synced recommendations table.
+"""Lakebase setup (the gw_lakebase_setup job runs this after `bundle deploy`): create the operational tables the apps
+write, and grant each app's service principal what it needs.
 
-Runs as the gw_lakebase_setup serverless job (`databricks bundle run gw_lakebase_setup`), or locally with
-`pip install "psycopg[binary]>=3.2" databricks-sdk` and `--profile <name>`.
+  app.reorder_approvals      reorder planner decisions (gw-reorder-planner)
+  hub.inventory_movements    proposed / approved stock moves between DCs (gw-supply-hub)
+  hub.factory_orders         proposed / approved factory (purchase) orders (gw-supply-hub)
+  hub.audit_log              every create / update / approval, with before and after values
+
+Human-in-the-loop is enforced in the database as well as the app: an Approved / In Transit / Received row needs an
+approver, and the approver can never be the assistant.
+
+Locally: `pip install "psycopg[binary]>=3.2" databricks-sdk` and pass `--profile <name>`.
 """
 
 import argparse
-import uuid
+import os
+import sys
 
-import psycopg
 from databricks.sdk import WorkspaceClient
+
+try:
+    HERE = os.path.dirname(os.path.abspath(__file__))
+except NameError:  # serverless spark_python_task runs the file without __file__; cwd is the file's folder
+    HERE = os.getcwd()
+sys.path.insert(0, HERE)
+import pg  # noqa: E402
 
 DDL = """
 CREATE SCHEMA IF NOT EXISTS app;
@@ -27,41 +41,128 @@ CREATE TABLE IF NOT EXISTS app.reorder_approvals (
   decided_at        timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS reorder_approvals_rec_idx ON app.reorder_approvals (recommendation_id, decided_at DESC);
-COMMENT ON TABLE app.reorder_approvals IS 'Planner decisions written by the reorder planner app (OLTP system of record)';
+
+CREATE SCHEMA IF NOT EXISTS hub;
+CREATE TABLE IF NOT EXISTS hub.inventory_movements (
+  movement_id            text PRIMARY KEY DEFAULT ('MV-' || substr(md5(random()::text), 1, 10)),
+  sku                    text NOT NULL,
+  origin_dc_id           text NOT NULL,
+  dest_dc_id             text NOT NULL CHECK (dest_dc_id <> origin_dc_id),
+  mode                   text NOT NULL CHECK (mode IN ('Road', 'Sea', 'Air', 'Courier')),
+  units                  integer NOT NULL CHECK (units > 0),
+  scenario               text NOT NULL DEFAULT 'Baseline',
+  status                 text NOT NULL DEFAULT 'Proposed'
+                         CHECK (status IN ('Proposed', 'Approved', 'In Transit', 'Received', 'Rejected', 'Cancelled')),
+  source                 text NOT NULL CHECK (source IN ('Recommender', 'Assistant', 'User')),
+  ship_date              date NOT NULL,
+  eta                    date NOT NULL CHECK (eta >= ship_date),
+  est_freight_gbp        numeric(12, 2),
+  est_handling_gbp       numeric(12, 2),
+  est_insurance_gbp      numeric(12, 2),
+  est_net_duty_gbp       numeric(12, 2),
+  est_fixed_gbp          numeric(12, 2),
+  est_total_cost_gbp     numeric(12, 2),
+  lost_sales_avoided_gbp numeric(12, 2),
+  lost_sales_created_gbp numeric(12, 2),
+  net_benefit_gbp        numeric(12, 2),
+  rationale              text,
+  notes                  text,
+  proposed_by            text NOT NULL,
+  proposed_at            timestamptz NOT NULL DEFAULT now(),
+  approved_by            text,
+  approved_at            timestamptz,
+  updated_by             text,
+  updated_at             timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT mv_needs_human_approver CHECK (
+    status NOT IN ('Approved', 'In Transit', 'Received')
+    OR (approved_by IS NOT NULL AND approved_at IS NOT NULL AND approved_by NOT ILIKE '%assistant%'))
+);
+CREATE INDEX IF NOT EXISTS inventory_movements_sku_idx ON hub.inventory_movements (sku, status);
+
+CREATE TABLE IF NOT EXISTS hub.factory_orders (
+  order_id        text PRIMARY KEY DEFAULT ('FO-' || substr(md5(random()::text), 1, 10)),
+  sku             text NOT NULL,
+  dc_id           text NOT NULL,
+  supplier_id     text NOT NULL,
+  units           integer NOT NULL CHECK (units > 0),
+  unit_cost_gbp   numeric(12, 2),
+  order_date      date NOT NULL,
+  lead_time_days  integer NOT NULL CHECK (lead_time_days > 0),
+  promised_date   date NOT NULL CHECK (promised_date >= order_date),
+  status          text NOT NULL DEFAULT 'Proposed'
+                  CHECK (status IN ('Proposed', 'Approved', 'Received', 'Rejected', 'Cancelled')),
+  source          text NOT NULL CHECK (source IN ('Recommender', 'Assistant', 'User')),
+  rationale       text,
+  notes           text,
+  proposed_by     text NOT NULL,
+  proposed_at     timestamptz NOT NULL DEFAULT now(),
+  approved_by     text,
+  approved_at     timestamptz,
+  updated_by      text,
+  updated_at      timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT fo_needs_human_approver CHECK (
+    status NOT IN ('Approved', 'Received')
+    OR (approved_by IS NOT NULL AND approved_at IS NOT NULL AND approved_by NOT ILIKE '%assistant%'))
+);
+CREATE INDEX IF NOT EXISTS factory_orders_sku_idx ON hub.factory_orders (sku, status);
+
+CREATE TABLE IF NOT EXISTS hub.audit_log (
+  audit_id   bigserial PRIMARY KEY,
+  entity     text NOT NULL,
+  entity_id  text NOT NULL,
+  action     text NOT NULL,
+  actor      text NOT NULL,
+  at         timestamptz NOT NULL DEFAULT now(),
+  before     jsonb,
+  after      jsonb
+);
+CREATE INDEX IF NOT EXISTS audit_log_entity_idx ON hub.audit_log (entity, entity_id, at DESC);
 """
+
+# app name -> privileges per schema
+APP_GRANTS = {
+    "gw-reorder-planner": [
+        "GRANT USAGE ON SCHEMA app, lakebase TO {r}",
+        "GRANT SELECT, INSERT ON app.reorder_approvals TO {r}",
+        "GRANT SELECT ON ALL TABLES IN SCHEMA lakebase TO {r}",
+        "ALTER DEFAULT PRIVILEGES IN SCHEMA lakebase GRANT SELECT ON TABLES TO {r}",
+    ],
+    "gw-supply-hub": [
+        "GRANT USAGE ON SCHEMA hub, lakebase TO {r}",
+        "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA hub TO {r}",
+        "GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA hub TO {r}",
+        "GRANT SELECT ON ALL TABLES IN SCHEMA lakebase TO {r}",
+        "ALTER DEFAULT PRIVILEGES IN SCHEMA lakebase GRANT SELECT ON TABLES TO {r}",
+    ],
+}
 
 
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--profile", help="CLI profile when running locally; omit inside a job")
-    p.add_argument("--instance", default="gw-lakebase")
-    p.add_argument("--database", default="gw_ops")
-    p.add_argument("--app", default="gw-reorder-planner")
+    p.add_argument("--endpoint", default=pg.ENDPOINT)
+    p.add_argument("--database", default=pg.DATABASE)
+    p.add_argument("--apps", nargs="*", default=list(APP_GRANTS))
     a = p.parse_args()
 
     w = WorkspaceClient(profile=a.profile)
-    inst = w.database.get_database_instance(a.instance)
-    token = w.database.generate_database_credential(request_id=uuid.uuid4().hex, instance_names=[a.instance]).token
-    sp = w.apps.get(a.app).service_principal_client_id
-    print(f"Instance {a.instance} ({inst.state.value}) host {inst.read_write_dns}; app role {sp}")
-
-    with psycopg.connect(host=inst.read_write_dns, dbname=a.database, user=w.current_user.me().user_name,
-                         password=token, sslmode="require", autocommit=True) as conn:
+    with pg.connect(w, a.endpoint, a.database, autocommit=True) as conn:
         conn.execute(DDL)
-        if not conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (sp,)).fetchone():
-            # Normally created by the app's `database` resource; create it here if the app hasn't been deployed yet
-            conn.execute("CREATE EXTENSION IF NOT EXISTS databricks_auth")
-            conn.execute("SELECT databricks_create_role(%s, 'SERVICE_PRINCIPAL')", (sp,))
-            print(f"  [OK] created Postgres role for {sp}")
-        for stmt in [
-            f'GRANT USAGE ON SCHEMA app, planner TO "{sp}"',
-            f'GRANT SELECT, INSERT ON app.reorder_approvals TO "{sp}"',
-            f'GRANT SELECT ON ALL TABLES IN SCHEMA planner TO "{sp}"',
-            f'ALTER DEFAULT PRIVILEGES IN SCHEMA planner GRANT SELECT ON TABLES TO "{sp}"',
-        ]:
-            conn.execute(stmt)
-            print(f"  [OK] {stmt}")
-        for schema, table in [("planner", "reorder_recommendations"), ("app", "reorder_approvals")]:
+        print("Created / verified schemas app, hub and their tables")
+        for app_name in a.apps:
+            try:
+                sp = w.apps.get(app_name).service_principal_client_id
+            except Exception as e:  # app not deployed yet
+                print(f"  [skip] {app_name}: {e}")
+                continue
+            if not conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (sp,)).fetchone():
+                print(f"  [skip] {app_name}: Postgres role {sp} not created yet (deploy the app's postgres resource)")
+                continue
+            for stmt in APP_GRANTS[app_name]:
+                conn.execute(stmt.format(r=f'"{sp}"'))
+                print(f"  [OK] {app_name}: {stmt.format(r=sp)}")
+        for schema, table in [("lakebase", "inventory_position"), ("lakebase", "stock_move_costs"),
+                              ("app", "reorder_approvals"), ("hub", "inventory_movements"), ("hub", "factory_orders")]:
             n = conn.execute(f"SELECT count(*) FROM {schema}.{table}").fetchone()[0]
             print(f"  {schema}.{table}: {n:,} rows")
 
