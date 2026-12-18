@@ -1,0 +1,20 @@
+resources:
+  pipelines:
+    gw_medallion:
+      name: gw_supply_chain_medallion
+      catalog: ${var.catalog}
+      schema: ${resources.schemas.bronze.name}  # reference (not literal) so the schema is created first
+      serverless: true
+      photon: true
+      channel: CURRENT
+      continuous: false
+      configuration:
+        gw.catalog: ${var.catalog}
+        gw.landing_path: /Volumes/${var.catalog}/bronze/raw_landing
+      libraries:
+        - file:
+            path: ../src/pipeline/bronze.py
+        - file:
+            path: ../src/pipeline/silver.py
+        - file:
+            path: ../src/pipeline/gold.py
