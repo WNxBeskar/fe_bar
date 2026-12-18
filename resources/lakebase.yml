@@ -147,13 +147,20 @@ resources:
   jobs:
     gw_lakebase_setup:
       name: gw_supply_chain_lakebase_setup
-      description: Create the Lakebase operational tables (app, hub) and grant each app's service principal access
+      description: App access setup - USE CATALOG for the apps, Lakebase operational tables (app, hub) and per-app Postgres grants
       tasks:
+        - task_key: uc_catalog_grants
+          environment_key: pg
+          spark_python_task:
+            python_file: ../src/governance/grant_catalog_access.py
+            parameters: ["--catalog", "${var.catalog}", "--principals",
+                         "${resources.apps.gw_app.service_principal_client_id}",
+                         "${resources.apps.gw_supply_hub.service_principal_client_id}"]
         - task_key: setup
           environment_key: pg
           spark_python_task:
             python_file: ../src/lakebase/setup_lakebase.py
-            parameters: ["--apps", "${resources.apps.gw_app.name}", "gw-supply-hub"]
+            parameters: ["--apps", "${resources.apps.gw_app.name}", "${resources.apps.gw_supply_hub.name}"]
       environments:
         - environment_key: pg
           spec:
