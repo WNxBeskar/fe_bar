@@ -1,55 +1,5 @@
 resources:
-  database_instances:
-    gw_lakebase:
-      name: gw-lakebase
-      capacity: CU_1
-
-  # UC schema that holds the synced table entity; maps to the Postgres schema of the same name
-  schemas:
-    planner:
-      catalog_name: ${var.catalog}
-      name: planner
-      comment: Lakebase-synced operational tables served to the reorder planner app
-
-  # gold.reorder_recommendations (Delta) -> planner.reorder_recommendations (Postgres) for low-latency app reads.
-  # Snapshot mode: the source is rebuilt with CREATE OR REPLACE each run; refreshed by the forecast job.
-  synced_database_tables:
-    reorder_recommendations_synced:
-      name: ${var.catalog}.${resources.schemas.planner.name}.reorder_recommendations
-      database_instance_name: ${resources.database_instances.gw_lakebase.name}
-      logical_database_name: gw_ops
-      spec:
-        source_table_full_name: ${var.catalog}.gold.reorder_recommendations
-        primary_key_columns: [recommendation_id]
-        scheduling_policy: SNAPSHOT
-        create_database_objects_if_missing: true
-        new_pipeline_spec:
-          storage_catalog: ${var.catalog}
-          storage_schema: ${resources.schemas.gold.name}
-
-  jobs:
-    gw_lakebase_setup:
-      name: gw_supply_chain_lakebase_setup
-      description: Create the Lakebase planner decision table and grant the app's service principal access
-      tasks:
-        - task_key: setup
-          environment_key: pg
-          spark_python_task:
-            python_file: ../scripts/lakebase_setup.py
-            parameters:
-              - --instance
-              - ${resources.database_instances.gw_lakebase.name}
-              - --app
-              - ${resources.apps.gw_app.name}
-      environments:
-        - environment_key: pg
-          spec:
-            environment_version: "3"
-            dependencies:
-              - psycopg[binary]>=3.2
-              - databricks-sdk>=0.65
-
-  # --- Lakebase Autoscaling (scale to zero after 5 min idle; replaces the provisioned instance above) ---
+  # Lakebase Autoscaling: scales to zero after 5 minutes idle (POC cost control)
   postgres_projects:
     gw_supply:
       project_id: gw-supply
@@ -69,3 +19,146 @@ resources:
       database_id: gw-ops
       postgres_database: gw_ops
       role: projects/gw-supply/branches/production/roles/clayton-tinsley  # project owner's role
+
+  # serving.<table> (Delta) -> gw_ops.lakebase.<table> (Postgres), snapshot-refreshed by the daily job
+  postgres_synced_tables:
+    lb_products:
+      synced_table_id: ${var.catalog}.${resources.schemas.lakebase.name}.products
+      branch: projects/gw-supply/branches/production
+      postgres_database: ${resources.postgres_databases.gw_ops.postgres_database}
+      source_table_full_name: ${var.catalog}.${resources.schemas.serving.name}.products
+      primary_key_columns: [sku]
+      scheduling_policy: SNAPSHOT
+      create_database_objects_if_missing: true
+      new_pipeline_spec:
+        storage_catalog: ${var.catalog}
+        storage_schema: ${resources.schemas.serving.name}
+    lb_dcs:
+      synced_table_id: ${var.catalog}.${resources.schemas.lakebase.name}.dcs
+      branch: projects/gw-supply/branches/production
+      postgres_database: ${resources.postgres_databases.gw_ops.postgres_database}
+      source_table_full_name: ${var.catalog}.${resources.schemas.serving.name}.dcs
+      primary_key_columns: [dc_id]
+      scheduling_policy: SNAPSHOT
+      create_database_objects_if_missing: true
+      new_pipeline_spec:
+        storage_catalog: ${var.catalog}
+        storage_schema: ${resources.schemas.serving.name}
+    lb_inventory_position:
+      synced_table_id: ${var.catalog}.${resources.schemas.lakebase.name}.inventory_position
+      branch: projects/gw-supply/branches/production
+      postgres_database: ${resources.postgres_databases.gw_ops.postgres_database}
+      source_table_full_name: ${var.catalog}.${resources.schemas.serving.name}.inventory_position
+      primary_key_columns: [sku, dc_id]
+      scheduling_policy: SNAPSHOT
+      create_database_objects_if_missing: true
+      new_pipeline_spec:
+        storage_catalog: ${var.catalog}
+        storage_schema: ${resources.schemas.serving.name}
+    lb_sku_dc_params:
+      synced_table_id: ${var.catalog}.${resources.schemas.lakebase.name}.sku_dc_params
+      branch: projects/gw-supply/branches/production
+      postgres_database: ${resources.postgres_databases.gw_ops.postgres_database}
+      source_table_full_name: ${var.catalog}.${resources.schemas.serving.name}.sku_dc_params
+      primary_key_columns: [sku, dc_id]
+      scheduling_policy: SNAPSHOT
+      create_database_objects_if_missing: true
+      new_pipeline_spec:
+        storage_catalog: ${var.catalog}
+        storage_schema: ${resources.schemas.serving.name}
+    lb_demand_forecast:
+      synced_table_id: ${var.catalog}.${resources.schemas.lakebase.name}.demand_forecast
+      branch: projects/gw-supply/branches/production
+      postgres_database: ${resources.postgres_databases.gw_ops.postgres_database}
+      source_table_full_name: ${var.catalog}.${resources.schemas.serving.name}.demand_forecast
+      primary_key_columns: [sku, dc_id, forecast_date]
+      scheduling_policy: SNAPSHOT
+      create_database_objects_if_missing: true
+      new_pipeline_spec:
+        storage_catalog: ${var.catalog}
+        storage_schema: ${resources.schemas.serving.name}
+    lb_open_purchase_orders:
+      synced_table_id: ${var.catalog}.${resources.schemas.lakebase.name}.open_purchase_orders
+      branch: projects/gw-supply/branches/production
+      postgres_database: ${resources.postgres_databases.gw_ops.postgres_database}
+      source_table_full_name: ${var.catalog}.${resources.schemas.serving.name}.open_purchase_orders
+      primary_key_columns: [po_id]
+      scheduling_policy: SNAPSHOT
+      create_database_objects_if_missing: true
+      new_pipeline_spec:
+        storage_catalog: ${var.catalog}
+        storage_schema: ${resources.schemas.serving.name}
+    lb_stock_move_costs:
+      synced_table_id: ${var.catalog}.${resources.schemas.lakebase.name}.stock_move_costs
+      branch: projects/gw-supply/branches/production
+      postgres_database: ${resources.postgres_databases.gw_ops.postgres_database}
+      source_table_full_name: ${var.catalog}.${resources.schemas.serving.name}.stock_move_costs
+      primary_key_columns: [scenario, sku, origin_dc_id, dest_dc_id, mode]
+      scheduling_policy: SNAPSHOT
+      create_database_objects_if_missing: true
+      new_pipeline_spec:
+        storage_catalog: ${var.catalog}
+        storage_schema: ${resources.schemas.serving.name}
+    lb_suppliers:
+      synced_table_id: ${var.catalog}.${resources.schemas.lakebase.name}.suppliers
+      branch: projects/gw-supply/branches/production
+      postgres_database: ${resources.postgres_databases.gw_ops.postgres_database}
+      source_table_full_name: ${var.catalog}.${resources.schemas.serving.name}.suppliers
+      primary_key_columns: [supplier_id]
+      scheduling_policy: SNAPSHOT
+      create_database_objects_if_missing: true
+      new_pipeline_spec:
+        storage_catalog: ${var.catalog}
+        storage_schema: ${resources.schemas.serving.name}
+    lb_supplier_lead_times:
+      synced_table_id: ${var.catalog}.${resources.schemas.lakebase.name}.supplier_lead_times
+      branch: projects/gw-supply/branches/production
+      postgres_database: ${resources.postgres_databases.gw_ops.postgres_database}
+      source_table_full_name: ${var.catalog}.${resources.schemas.serving.name}.supplier_lead_times
+      primary_key_columns: [supplier_id, dc_id, category]
+      scheduling_policy: SNAPSHOT
+      create_database_objects_if_missing: true
+      new_pipeline_spec:
+        storage_catalog: ${var.catalog}
+        storage_schema: ${resources.schemas.serving.name}
+    lb_reorder_recommendations:
+      synced_table_id: ${var.catalog}.${resources.schemas.lakebase.name}.reorder_recommendations
+      branch: projects/gw-supply/branches/production
+      postgres_database: ${resources.postgres_databases.gw_ops.postgres_database}
+      source_table_full_name: ${var.catalog}.${resources.schemas.serving.name}.reorder_recommendations
+      primary_key_columns: [recommendation_id]
+      scheduling_policy: SNAPSHOT
+      create_database_objects_if_missing: true
+      new_pipeline_spec:
+        storage_catalog: ${var.catalog}
+        storage_schema: ${resources.schemas.serving.name}
+    lb_kpi_weekly:
+      synced_table_id: ${var.catalog}.${resources.schemas.lakebase.name}.kpi_weekly
+      branch: projects/gw-supply/branches/production
+      postgres_database: ${resources.postgres_databases.gw_ops.postgres_database}
+      source_table_full_name: ${var.catalog}.${resources.schemas.serving.name}.kpi_weekly
+      primary_key_columns: [week, dc_id]
+      scheduling_policy: SNAPSHOT
+      create_database_objects_if_missing: true
+      new_pipeline_spec:
+        storage_catalog: ${var.catalog}
+        storage_schema: ${resources.schemas.serving.name}
+
+  jobs:
+    gw_lakebase_setup:
+      name: gw_supply_chain_lakebase_setup
+      description: Create the Lakebase operational tables (app, hub) and grant each app's service principal access
+      tasks:
+        - task_key: setup
+          environment_key: pg
+          spark_python_task:
+            python_file: ../src/lakebase/setup_lakebase.py
+            parameters: ["--apps", "${resources.apps.gw_app.name}", "gw-supply-hub"]
+      environments:
+        - environment_key: pg
+          spec:
+            environment_version: "3"
+            dependencies:
+              - psycopg[binary]>=3.2
+              - databricks-sdk>=0.178
+
