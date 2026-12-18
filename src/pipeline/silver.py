@@ -45,11 +45,17 @@ def with_failed_rules(df, rules):
     return df.withColumn("_failed_rules", F.filter(F.array(*checks), lambda x: x.isNotNull()))
 
 
-def known(df, col, entity, ref_col=None, flag=None):
-    """Referential integrity flag: does `col` exist in the reference feed `entity`?"""
+def known(df, col, entity, ref_col=None, flag=None, clean_view=None):
+    """Referential integrity flag: does `col` exist in the reference feed `entity`?
+
+    clean_view: check against another entity's staged view, counting only its rows that passed quarantine
+    (e.g. shipments must reference an order line that made it into silver).
+    """
     ref_col = ref_col or col
     flag = flag or f"_known_{col}"
-    ref = bronze(entity).where(F.col(ref_col).isNotNull()).select(F.col(ref_col).alias(col)).distinct() \
+    src = (spark.read.table(clean_view).where(F.size("_failed_rules") == 0) if clean_view  # noqa: F821
+           else bronze(entity))
+    ref = src.where(F.col(ref_col).isNotNull()).select(F.col(ref_col).alias(col)).distinct() \
         .withColumn(flag, F.lit(True))
     return df.join(F.broadcast(ref) if entity != "sales_orders" else ref, col, "left") \
         .withColumn(flag, F.coalesce(flag, F.lit(False)))
@@ -198,7 +204,7 @@ quarantined_table(
         to_int("qty_shipped").alias("qty_shipped"), to_date("ship_date").alias("ship_date"),
         to_date("promised_delivery_date").alias("promised_delivery_date"),
         to_date("actual_delivery_date").alias("actual_delivery_date"), "carrier", "_source_file"),
-        "order_line_id", "sales_orders"),
+        "order_line_id", "sales_orders", clean_view="fct_order_line_staged"),
     ["shipment_line_id"])
 
 quarantined_table(
@@ -229,7 +235,7 @@ quarantined_table(
     lambda: known(bronze("po_receipts").select(
         "receipt_id", "po_id", to_date("receipt_date").alias("receipt_date"),
         to_int("qty_received").alias("qty_received"), "_source_file"),
-        "po_id", "purchase_orders"),
+        "po_id", "purchase_orders", clean_view="fct_purchase_order_staged"),
     ["receipt_id"])
 
 
@@ -274,7 +280,8 @@ quarantined_table(
         to_double("import_vat_rate").alias("import_vat_rate"),
         to_date("effective_from").alias("effective_from"), to_date("effective_to").alias("effective_to"),
         "_source_file"),
-    ["tariff_id"])
+    # business key, not the surrogate id: one rate per scenario x lane of trade x HS heading x period
+    ["scenario", "dest_customs_territory", "shipped_from_territory", "hs_code", "effective_from"])
 
 quarantined_table(
     "dim_hs_classification", "Product category to HS tariff heading",
