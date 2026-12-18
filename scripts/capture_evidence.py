@@ -253,23 +253,32 @@ def cmd_genie(a):
     write("genie_answers.json", json.dumps(results, indent=2))
 
 
+SYNCED_TABLES = ["products", "dcs", "inventory_position", "sku_dc_params", "demand_forecast", "open_purchase_orders",
+                 "stock_move_costs", "suppliers", "supplier_lead_times", "reorder_recommendations", "kpi_weekly"]
+
+
 def cmd_status(a):
     out = {}
-    inst = cli(a.profile, "database", "get-database-instance", "gw-lakebase", "-o", "json")
-    out["lakebase_instance"] = {k: inst.get(k) for k in ("name", "state", "capacity", "pg_version", "creation_time")}
-    st = cli(a.profile, "database", "get-synced-database-table", f"{a.catalog}.planner.reorder_recommendations",
-             "-o", "json")
-    out["synced_table"] = {"name": st["name"], "source": st["spec"]["source_table_full_name"],
-                           "scheduling_policy": st["spec"]["scheduling_policy"],
-                           "status": {k: v for k, v in st.get("data_synchronization_status", {}).items()
-                                      if k in ("detailed_state", "message", "last_sync")}}
-    app = cli(a.profile, "apps", "get", "gw-reorder-planner", "-o", "json")
-    out["app"] = {"name": app["name"], "app_status": app.get("app_status"), "compute_status": app.get("compute_status"),
-                  "active_deployment": {k: app.get("active_deployment", {}).get(k)
-                                        for k in ("deployment_id", "status", "create_time")},
-                  "resources": [r["name"] for r in app.get("resources", [])]}
+    proj = cli(a.profile, "postgres", "get-project", "projects/gw-supply", "-o", "json")
+    ep = cli(a.profile, "postgres", "get-endpoint", "projects/gw-supply/branches/production/endpoints/primary",
+             "-o", "json")["status"]
+    out["lakebase_project"] = {"name": proj["name"], "pg_version": proj["status"].get("pg_version"),
+                               "default_endpoint_settings": proj["status"].get("default_endpoint_settings"),
+                               "endpoint": {k: ep.get(k) for k in ("current_state", "autoscaling_limit_min_cu",
+                                                                   "autoscaling_limit_max_cu", "endpoint_type")}}
+    out["synced_tables"] = []
+    for t in SYNCED_TABLES:
+        st = cli(a.profile, "postgres", "get-synced-table", f"synced_tables/{a.catalog}.lakebase.{t}", "-o", "json")
+        stat = st.get("status", {})
+        out["synced_tables"].append({"synced_table": st["synced_table_id"], "state": stat.get("detailed_state"),
+                                     "last_sync_end": stat.get("last_sync", {}).get("sync_end_time")})
+    out["apps"] = []
+    for name in ("gw-reorder-planner", "gw-supply-hub"):
+        app = cli(a.profile, "apps", "get", name, "-o", "json")
+        out["apps"].append({"name": app["name"], "url": app.get("url"), "app_status": app.get("app_status"),
+                            "compute_status": app.get("compute_status"),
+                            "resources": [r["name"] for r in app.get("resources", [])]})
     write("lakebase_and_app_status.json", json.dumps(out, indent=2, default=str))
-
 
 def main():
     p = argparse.ArgumentParser()
