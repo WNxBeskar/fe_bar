@@ -8,8 +8,8 @@ Tokens are scrubbed and all data is synthetic.
 
 | # | File | What it proves |
 |---|---|---|
-| 1 | `01_generate_job_summary.txt`, `01_generate_generate.log` | Synthetic raw data generated into a UC Volume (646,052 order lines with injected DQ issues), then a full **Lakeflow** pipeline refresh succeeded |
-| 2 | `sql/dq_expectations_latest_update.csv` | Lakeflow expectations dropped 1,248 null-SKU and 591 negative-qty lines; deduplication removed 6,397 duplicates |
+| 1 | `01_generate_job_summary.txt`, `01_generate_generate.log`, `01_generate_generate_logistics.log` | Synthetic raw data generated into a UC Volume, including simulated lane rate cards, tariff schedule and stock transfers. Every feed has 0.1–3% injected bad records, logged per defect type. A full **Lakeflow** pipeline refresh then succeeded |
+| 2 | `sql/dq_quarantine_by_rule.csv`, `sql/dq_expectations_latest_update.csv` | **Quarantine**: failing rows routed to the `quarantine` schema by rule (unknown SKU, customer, supplier, order line or PO; non-positive qty; zero price; bad currency; delivery before ship; duty keyed as a percentage; negative freight; unknown mode), reconciled against the injected counts. Expectation pass/fail metrics come from the pipeline event log |
 | 3 | `sql/medallion_row_counts.csv`, `sql/uc_table_inventory.csv` | Bronze, silver and gold tables exist in **Unity Catalog** with comments |
 | 4 | `sql/uc_lineage_into_gold.csv`, `sql/uc_grants_gold.csv` | UC lineage from bronze raw files to the reorder recommendations; app service principal grants |
 | 5 | `02_forecast_train_job_summary.txt`, `02_forecast_train_train_forecast.log` | **ML**: LightGBM forecast trained, backtested (weekly WAPE 0.32, P90 coverage 0.90) and registered as `ml.demand_forecaster@champion` in UC |
@@ -21,4 +21,5 @@ Tokens are scrubbed and all data is synthetic.
 | 11 | `app_logs.txt`, `sql/planner_decisions.csv` | **App**: planner decisions submitted in the app, written to Lakebase, then landed in `gold.reorder_approvals` |
 | 12 | `05_semantic_retrain_run_*` | Full daily job with retrain (model v2), backtest written to `gold.forecast_backtest`, `build_semantic_layer` created the `gold_semantic` metric views and ran smoke queries |
 | 13 | `sql/semantic_*.csv` | **Metric views** queried with `MEASURE()`: net sales / gross margin / lost sales / fill / burn by game system and faction (SM, AdMech…), weeks of supply, turns, DIO, excess, stockout probability and expected lost sales, actual vs forecast, supplier scorecard |
-| 14 | `sql/reorder_summary_by_priority.csv`, `sql/reorder_top_critical.csv`, `sql/service_kpis_by_dc_last_90d.csv`, `sql/business_baseline_last_365d.csv`, `sql/inventory_cover_latest.csv` | Business outputs and baselines used in the deck |
+| 14 | `sql/semantic_move_cost_by_lane_mode_baseline.csv`, `sql/semantic_tariff_scenarios_into_memphis.csv`, `sql/semantic_logistics_spend_by_lane.csv`, `sql/semantic_speculative_move_admech_sydney_to_nottingham.csv` | **Stock moves and tariffs**: cost per unit by lane and mode, the effect of tariff scenarios on duty into Memphis, historical transfer spend vs quote, and a speculative rebalancing query |
+| 15 | `sql/reorder_summary_by_priority.csv`, `sql/reorder_top_critical.csv`, `sql/service_kpis_by_dc_last_90d.csv`, `sql/business_baseline_last_365d.csv`, `sql/inventory_cover_latest.csv` | Business outputs and baselines used in the deck |

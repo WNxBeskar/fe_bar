@@ -1,5 +1,12 @@
 Generating 730 days: 2024-11-01 -> 2026-10-31
   234 SKUs, 1500 customers, 4 DCs
+  customers DQ: {'null_customer_id': 3, 'unknown_home_dc': 3} -> 6 bad rows (0.40% of 1500)
+  products DQ: {'zero_list_price': 4, 'cost_above_price': 2, 'null_sku': 1} -> 7 bad rows (0.99% of 706)
   sales_orders DQ: +6397 duplicates, 1262 null SKUs, 595 negative qty, 19367 dd/MM/yyyy dates, 3240 late arrivals (base 639655)
-Row counts: {'distribution_centers': 4, 'suppliers': 4, 'customers': 1500, 'release_calendar': 53, 'products': 706, 'sales_orders': 646052, 'shipments': 606861, 'inventory_snapshots': 594250, 'purchase_orders': 10023, 'po_receipts': 10919}
+  sales_orders (extra) DQ: {'unknown_sku': 1938, 'unknown_customer': 1292, 'zero_price': 1938, 'invalid_currency': 646} -> 5814 bad rows (0.90% of 646052)
+  shipments DQ: {'delivered_before_ship': 3034, 'zero_qty': 1821, 'orphan_order_line': 1214} -> 6069 bad rows (1.00% of 606861)
+  inventory_snapshots DQ: {'negative_on_hand': 1188, 'null_dc': 594, 'unknown_sku': 594} -> 2376 bad rows (0.40% of 594250)
+  purchase_orders DQ: {'non_positive_qty': 30, 'unknown_supplier': 20, 'promised_before_order': 30} -> 80 bad rows (0.80% of 10023)
+  po_receipts DQ: {'non_positive_qty': 33, 'orphan_po': 22} -> 55 bad rows (0.50% of 10919)
+Row counts: {'distribution_centers': 4, 'suppliers': 4, 'customers': 1506, 'release_calendar': 53, 'products': 713, 'sales_orders': 651866, 'shipments': 612930, 'inventory_snapshots': 596626, 'purchase_orders': 10103, 'po_receipts': 10974}
 Unit fill rate: 0.953; limited editions sold out: 2

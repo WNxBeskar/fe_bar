@@ -1,4 +1,5 @@
-job: gw_supply_chain_generate_mock_data  run_id: 975388561552308  state: SUCCESS
-start: 2026-12-18 14:32:48 UTC
+job: gw_supply_chain_generate_mock_data  run_id: 1088167266241220  state: SUCCESS
+start: 2026-12-18 16:04:49 UTC
   task generate                 SUCCESS         56s
-  task run_medallion_pipeline   SUCCESS        123s
+  task generate_logistics       SUCCESS         15s
+  task run_medallion_pipeline   SUCCESS        173s

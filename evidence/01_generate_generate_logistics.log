@@ -1,0 +1,7 @@
+  stock_transfers DQ: {'non_positive_units': 3, 'unknown_mode': 3, 'delivered_before_ship': 2, 'negative_freight': 2} -> 10 bad rows (0.86% of 1157)
+  transfer_lanes DQ: {'negative_rate': 3, 'same_origin_dest': 2} -> 5 bad rows (1.63% of 306)
+  tariff_schedule DQ: {'rate_entered_as_percent': 2, 'null_hs_code': 1} -> 3 bad rows (1.25% of 240)
+Products read: 234; lanes: 34 x 9 rate-card versions; tariff scenarios: 4
+Stock transfers: +12 duplicates
+Row counts: {'transfer_lanes': 311, 'tariff_schedule': 243, 'stock_transfers': 1179, 'hs_classification': 8}
+Simulated 2-year transfer spend (GBP): {'actual_freight_gbp': 608756, 'handling_gbp': 52757, 'customs_fee_gbp': 74820, 'insurance_gbp': 2215, 'duty_paid_gbp': 28576}

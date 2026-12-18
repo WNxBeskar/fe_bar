@@ -1,4 +1,0 @@
-job: gw_supply_chain_generate_logistics_data  run_id: 563543277911029  state: SUCCESS
-start: 2026-12-18 15:48:13 UTC
-  task generate_logistics       SUCCESS         16s
-  task refresh_medallion        SUCCESS        122s

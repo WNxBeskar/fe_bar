@@ -1,0 +1,4 @@
+SKU,Product,syd_wos,movable_units_above_8_wks,not_stockout_prob,not_exp_lost_sales_gbp,Mode,transit_days,move_cost_gbp
+GW-41-019,Codex: Adeptus Mechanicus,8.9,7,0.936,964.0,Courier,4.0,163.0
+GW-41-019,Codex: Adeptus Mechanicus,8.9,7,0.936,964.0,Air,7.0,256.0
+GW-41-019,Codex: Adeptus Mechanicus,8.9,7,0.936,964.0,Sea,38.0,828.0

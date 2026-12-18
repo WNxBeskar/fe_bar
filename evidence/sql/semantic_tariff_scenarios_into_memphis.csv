@@ -1,0 +1,13 @@
+Tariff Scenario,Origin DC,net_duty_rate,net_duty_unit
+Baseline,Nottingham Distribution Centre,0.10000000000000002,1.7521566265060242
+Baseline,Rotterdam EU Hub,0.10000000000000002,1.7521566265060238
+Baseline,Sydney Distribution Centre,0.09999999999999994,1.752156626506023
+UK-EU preference lapses,Nottingham Distribution Centre,0.10000000000000002,1.7521566265060242
+UK-EU preference lapses,Rotterdam EU Hub,0.10000000000000002,1.7521566265060238
+UK-EU preference lapses,Sydney Distribution Centre,0.09999999999999994,1.752156626506023
+US additional 25%,Nottingham Distribution Centre,0.25,4.380391566265059
+US additional 25%,Rotterdam EU Hub,0.25,4.380391566265058
+US additional 25%,Sydney Distribution Centre,0.25,4.380391566265061
+US tariff removed,Nottingham Distribution Centre,0.0,0.0
+US tariff removed,Rotterdam EU Hub,0.0,0.0
+US tariff removed,Sydney Distribution Centre,0.0,0.0

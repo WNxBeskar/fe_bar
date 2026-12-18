@@ -1,0 +1,11 @@
+feed,quarantined_rows
+dim_product,7
+dim_customer,6
+fct_order_line,7671
+fct_shipment,7797
+fct_inventory_daily,2310
+fct_purchase_order,80
+fct_po_receipt,55
+dim_transfer_lane,5
+dim_tariff,3
+fct_stock_transfer,10

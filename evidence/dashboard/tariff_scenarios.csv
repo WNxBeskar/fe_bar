@@ -1,0 +1,5 @@
+scenario,net_duty_rate,net_duty_per_unit
+US tariff removed,0.0,0.0
+UK-EU preference lapses,0.10000000000000002,1.7521566265060242
+Baseline,0.10000000000000002,1.7521566265060242
+US additional 25%,0.25,4.380391566265059

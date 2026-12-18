@@ -2,15 +2,15 @@
   {
     "question": "Which A-class SKUs in Memphis are projected to stock out in the next 14 days?",
     "status": "COMPLETED",
-    "generated_sql": "SELECT\n  `sku`,\n  `product_name`,\n  `abc_class`,\n  `inventory_position`,\n  `days_of_supply`,\n  `projected_stockout_date`,\n  `priority`,\n  `recommended_qty`\nFROM `fe_bar_tinsley_catalog`.`gold`.`reorder_recommendations`\nWHERE `dc_id` = 'DC-MEM'\n  AND `abc_class` = 'A'\n  AND `sku` IS NOT NULL\n  AND `product_name` IS NOT NULL\n  AND `projected_stockout_date` IS NOT NULL\n  AND `projected_stockout_date` >= DATE '2026-12-18'\n  AND `projected_stockout_date` <= DATE_ADD(DATE '2026-12-18', 14)\nORDER BY `projected_stockout_date` ASC,\n  CASE `priority`\n    WHEN 'Critical' THEN 1\n    WHEN 'High' THEN 2\n    WHEN 'Medium' THEN 3\n    WHEN 'Low' THEN 4\n    ELSE 5\n  END ASC,\n  `sku` ASC",
-    "sql_description": "You want to see the list of A-class SKUs in the Memphis distribution center that are projected to run out of stock within the next 14 days starting from December 18, 2026.",
+    "generated_sql": "SELECT\n  `sku`,\n  `product_name`,\n  `projected_stockout_date`,\n  `inventory_position`,\n  `forecast_daily_demand`,\n  `days_of_supply`,\n  `priority`,\n  `recommended_qty`\nFROM `fe_bar_tinsley_catalog`.`gold`.`reorder_recommendations`\nWHERE `dc_id` = 'DC-MEM'\n  AND `abc_class` = 'A'\n  AND `projected_stockout_date` IS NOT NULL\n  AND `priority` IS NOT NULL\n  AND `sku` IS NOT NULL\n  AND `projected_stockout_date` >= DATE '2026-12-18'\n  AND `projected_stockout_date` <= DATE '2027-01-01'\nORDER BY\n  `projected_stockout_date` ASC,\n  CASE `priority`\n    WHEN 'Critical' THEN 1\n    WHEN 'High' THEN 2\n    WHEN 'Medium' THEN 3\n    WHEN 'Low' THEN 4\n    ELSE 5\n  END ASC,\n  `sku` ASC;",
+    "sql_description": "You're looking for A-class SKUs in the Memphis distribution center that are projected to run out of stock within the next 14 days.",
     "result_columns": [
       "sku",
       "product_name",
-      "abc_class",
-      "inventory_position",
-      "days_of_supply",
       "projected_stockout_date",
+      "inventory_position",
+      "forecast_daily_demand",
+      "days_of_supply",
       "priority",
       "recommended_qty"
     ],
@@ -18,51 +18,51 @@
       [
         "GW-48-028",
         "Grey Knights: Strike Squad",
-        "A",
-        "131",
-        "56.7",
         "2026-12-18",
+        "131",
+        "2.738",
+        "56.7",
         "Medium",
         "264"
       ],
       [
         "GW-48-015",
         "Astra Militarum: Cadian Shock Troops",
-        "A",
-        "180",
-        "59.6",
         "2026-12-22",
+        "180",
+        "3.477",
+        "59.6",
         "Medium",
         "276"
       ],
       [
         "GW-71-007",
         "Combat Patrol: T'au Empire",
-        "A",
-        "59",
-        "65.2",
         "2026-12-23",
+        "59",
+        "1.139",
+        "65.2",
         "Medium",
         "100"
       ],
       [
         "GW-48-018",
         "Aeldari: Wraithguard",
-        "A",
-        "255",
-        "66.9",
         "2026-12-29",
+        "255",
+        "4.558",
+        "66.9",
         "Medium",
         "324"
       ]
     ],
-    "answer_text": "There are **4** A-class SKUs in **Memphis** projected to stock out within the next 14 days, from **2026-12-18** through **2026-12-29**. \n- **GW-48-028** \u2014 **Grey Knights: Strike Squad**; projected stockout **2026-12-18**; priority **Medium**; recommended qty **264**\n- **GW-48-015** \u2014 **Astra Militarum: Cadian Shock Troops**; projected stockout **2026-12-22**; priority **Medium**; recommended qty **276**\n- **GW-71-007** \u2014 **Combat Patrol: T'au Empire**; projected stockout **2026-12-23**; priority **Medium**; recommended qty **100**\n- **GW-48-018** \u2014 **Aeldari: Wraithguard**; projected stockout **2026-12-29**; priority **Medium**; recommended qty **324**\nAll four are marked **Medium** priority, with recommended replenishment ranging from **100** to **324** units."
+    "answer_text": "There are **4** A-class SKUs in **Memphis** projected to stock out within the next 14 days, and all are currently marked **Medium** priority.\n\n- **GW-48-028** \u2014 **Grey Knights: Strike Squad**, projected stockout **2026-12-18**, recommended qty **264**\n- **GW-48-015** \u2014 **Astra Militarum: Cadian Shock Troops**, projected stockout **2026-12-22**, recommended qty **276**\n- **GW-71-007** \u2014 **Combat Patrol: T'au Empire**, projected stockout **2026-12-23**, recommended qty **100**\n- **GW-48-018** \u2014 **Aeldari: Wraithguard**, projected stockout **2026-12-29**, recommended qty **324**\n\nThese projected stockouts are clustered between **Dec 18 and Dec 29**, with recommended replenishment ranging from **100 to 324 units**."
   },
   {
     "question": "Total recommended order value by priority",
     "status": "COMPLETED",
-    "generated_sql": "SELECT `priority`, SUM(`recommended_qty` * `unit_cost_gbp`) AS `total_recommended_order_value_gbp`\nFROM `fe_bar_tinsley_catalog`.`gold`.`reorder_recommendations`\nWHERE `priority` IS NOT NULL\n  AND `recommended_qty` IS NOT NULL\n  AND `unit_cost_gbp` IS NOT NULL\n  AND `recommended_qty` > 0\nGROUP BY `priority`\nORDER BY CASE `priority`\n  WHEN 'Critical' THEN 1\n  WHEN 'High' THEN 2\n  WHEN 'Medium' THEN 3\n  WHEN 'Low' THEN 4\n  ELSE 5\nEND",
-    "sql_description": "You want to see the total value of recommended orders, broken down by priority levels (Critical, High, Medium, Low).",
+    "generated_sql": "SELECT\n  `priority`,\n  SUM(`recommended_qty` * `unit_cost_gbp`) AS `total_recommended_order_value_gbp`\nFROM `fe_bar_tinsley_catalog`.`gold`.`reorder_recommendations`\nWHERE `reorder_flag` = true\n  AND `priority` IS NOT NULL\n  AND `recommended_qty` IS NOT NULL\n  AND `unit_cost_gbp` IS NOT NULL\nGROUP BY `priority`\nORDER BY CASE\n  WHEN `priority` = 'Critical' THEN 1\n  WHEN `priority` = 'High' THEN 2\n  WHEN `priority` = 'Medium' THEN 3\n  WHEN `priority` = 'Low' THEN 4\n  ELSE 5\nEND",
+    "sql_description": "You want to see the total value of recommended orders broken down by priority level for items that need reordering.",
     "result_columns": [
       "priority",
       "total_recommended_order_value_gbp"
@@ -70,7 +70,7 @@
     "result_rows": [
       [
         "Critical",
-        "809687.0800000002"
+        "809700.1600000003"
       ],
       [
         "High",
@@ -81,13 +81,13 @@
         "328432.7200000002"
       ]
     ],
-    "answer_text": "The total recommended order value is highest for **Critical** at **\u00a3809,687.08**, followed by **Medium** at **\u00a3328,432.72** and **High** at **\u00a3291,380.18**. Across the **3 priorities shown**, **Critical** is more than double either **Medium** or **High**, making it the clear largest share of recommended order value."
+    "answer_text": "The total recommended order value for items flagged for reorder is **\u00a3809,700.16** for **Critical** priority, **\u00a3291,380.18** for **High**, and **\u00a3328,432.72** for **Medium**. Across the 3 priorities returned, **Critical** is the highest and is more than double **High**."
   },
   {
     "question": "What was the fill rate by DC over the last 90 days?",
     "status": "COMPLETED",
-    "generated_sql": "WITH `max_date_cte` AS (\n  SELECT MAX(`Order Date`) AS `max_order_date`\n  FROM `fe_bar_tinsley_catalog`.`gold_semantic`.`sales_performance`\n)\nSELECT\n  `DC`,\n  MEASURE(`Unit Fill Rate`) AS `fill_rate`\nFROM `fe_bar_tinsley_catalog`.`gold_semantic`.`sales_performance`\nCROSS JOIN `max_date_cte`\nWHERE `DC` IS NOT NULL\n  AND `Order Date` >= date_sub(`max_order_date`, 89)\n  AND `Order Date` <= `max_order_date`\nGROUP BY ALL\nORDER BY `DC` ASC",
-    "sql_description": "You want to see the fill rate for each distribution center over the last 90 days.",
+    "generated_sql": "SELECT\n  `DC`,\n  MEASURE(`Unit Fill Rate`) AS `fill_rate`\nFROM `fe_bar_tinsley_catalog`.`gold_semantic`.`sales_performance`\nWHERE `Order Date` BETWEEN date_sub(current_date(), 89) AND current_date()\n  AND `DC` IS NOT NULL\nGROUP BY ALL\nORDER BY `DC` ASC",
+    "sql_description": "You want to see the average unit fill rate for each distribution centre over the last 90 days.",
     "result_columns": [
       "DC",
       "fill_rate"
@@ -95,28 +95,28 @@
     "result_rows": [
       [
         "Memphis Distribution Centre",
-        "0.9298159613806626"
+        "0.9256125700472475"
       ],
       [
         "Nottingham Distribution Centre",
-        "0.9582879784037968"
+        "0.94530275120328"
       ],
       [
         "Rotterdam EU Hub",
-        "0.9298899157055185"
+        "0.9209632446134347"
       ],
       [
         "Sydney Distribution Centre",
-        "0.9108128862398069"
+        "0.8955034359127577"
       ]
     ],
-    "answer_text": "Over the last 90 days, **Nottingham Distribution Centre** had the highest fill rate at **95.83%**, while **Sydney Distribution Centre** was lowest at **91.08%**.\n\n- **Memphis Distribution Centre:** **92.98%**\n- **Nottingham Distribution Centre:** **95.83%**\n- **Rotterdam EU Hub:** **92.99%**\n- **Sydney Distribution Centre:** **91.08%**\n\nAcross the 4 distribution centres shown, fill rates ranged from **91.08%** to **95.83%**, with Nottingham clearly leading."
+    "answer_text": "Would you prefer to see the fill rate for the last 90 complete days excluding today instead?"
   },
   {
     "question": "Which supplier has the worst on-time receipt rate into Sydney?",
     "status": "COMPLETED",
-    "generated_sql": "WITH `supplier_rates` AS ( SELECT `sp`.`Supplier` AS `Supplier`, MEASURE(`sp`.`On-Time Receipt Rate`) AS `on_time_receipt_rate` FROM `fe_bar_tinsley_catalog`.`gold_semantic`.`supplier_performance` AS `sp` INNER JOIN `fe_bar_tinsley_catalog`.`silver`.`dim_dc` AS `dc` ON `sp`.`DC` = `dc`.`dc_name` WHERE `dc`.`dc_id` = 'DC-SYD' AND `sp`.`Supplier` IS NOT NULL GROUP BY ALL ), `ranked_suppliers` AS ( SELECT `Supplier`, `on_time_receipt_rate`, RANK() OVER (ORDER BY `on_time_receipt_rate` ASC, `Supplier` ASC) AS `supplier_rank` FROM `supplier_rates` ) SELECT `Supplier`, `on_time_receipt_rate` FROM `ranked_suppliers` WHERE `supplier_rank` = 1 ORDER BY `Supplier` ASC;",
-    "sql_description": "You're asking for the supplier with the lowest on-time receipt rate for deliveries into the Sydney distribution center.",
+    "generated_sql": "WITH `ranked_suppliers` AS ( SELECT `sp`.`Supplier` AS `Supplier`, MEASURE(`sp`.`On-Time Receipt Rate`) AS `on_time_receipt_rate`, RANK() OVER (ORDER BY MEASURE(`sp`.`On-Time Receipt Rate`) ASC) AS `supplier_rank` FROM `fe_bar_tinsley_catalog`.`gold_semantic`.`supplier_performance` AS `sp` INNER JOIN `fe_bar_tinsley_catalog`.`silver`.`dim_dc` AS `dc` ON `sp`.`DC` = `dc`.`dc_name` WHERE `dc`.`dc_id` = 'DC-SYD' AND `sp`.`Supplier` IS NOT NULL GROUP BY ALL ) SELECT `Supplier`, `on_time_receipt_rate` FROM `ranked_suppliers` WHERE `supplier_rank` = 1 ORDER BY `on_time_receipt_rate` ASC, `Supplier` ASC",
+    "sql_description": "You want to find the supplier with the lowest on-time receipt rate for deliveries into the Sydney distribution center.",
     "result_columns": [
       "Supplier",
       "on_time_receipt_rate"
@@ -127,92 +127,92 @@
         "0.47878"
       ]
     ],
-    "answer_text": "Would you prefer to see the supplier with the most late deliveries or the lowest volume of on-time deliveries instead?"
+    "answer_text": "The supplier with the **worst on-time receipt rate into Sydney** is **GW Lenton Factory (Plastics)** at **47.88%**. Based on the result shown, **GW Lenton Factory (Plastics)** is the lowest-performing supplier for Sydney on this measure."
   },
   {
     "question": "Gross margin % by game system over the last 12 months",
     "status": "COMPLETED",
-    "generated_sql": "WITH `max_date` AS (\n  SELECT MAX(`Order Date`) AS `latest_order_date`\n  FROM `fe_bar_tinsley_catalog`.`gold_semantic`.`sales_performance`\n), `filtered` AS (\n  SELECT\n    `Game System`,\n    MEASURE(`Gross Margin Pct`) AS `gross_margin_pct`\n  FROM `fe_bar_tinsley_catalog`.`gold_semantic`.`sales_performance`\n  CROSS JOIN `max_date`\n  WHERE `Order Date` >= add_months(`latest_order_date`, -12)\n    AND `Order Date` <= `latest_order_date`\n    AND `Game System` IS NOT NULL\n  GROUP BY ALL\n)\nSELECT `Game System`, `gross_margin_pct`\nFROM `filtered`\nORDER BY `gross_margin_pct` DESC",
+    "generated_sql": "WITH `latest` AS (\n  SELECT MAX(`Order Date`) AS `max_order_date`\n  FROM `fe_bar_tinsley_catalog`.`gold_semantic`.`sales_performance`\n)\nSELECT\n  `sp`.`Game System`,\n  MEASURE(`sp`.`Gross Margin Pct`) AS `Gross Margin Pct`\nFROM `fe_bar_tinsley_catalog`.`gold_semantic`.`sales_performance` AS `sp`\nCROSS JOIN `latest` AS `l`\nWHERE `sp`.`Game System` IS NOT NULL\n  AND `sp`.`Order Date` IS NOT NULL\n  AND `sp`.`Order Date` >= CAST(date_add(MONTH, -12, CAST(`l`.`max_order_date` AS TIMESTAMP)) AS DATE)\n  AND `sp`.`Order Date` <= `l`.`max_order_date`\nGROUP BY ALL\nORDER BY `sp`.`Game System` ASC",
     "sql_description": "You want to see the gross margin percentage for each game system over the last 12 months based on the most recent order date in the data.",
     "result_columns": [
       "Game System",
-      "gross_margin_pct"
+      "Gross Margin Pct"
     ],
     "result_rows": [
       [
-        "Hobby Tools",
-        "0.742438209278038"
-      ],
-      [
-        "Citadel Colour",
-        "0.7291872843953674"
+        "Age of Sigmar",
+        "0.631267922711506"
       ],
       [
         "Black Library",
-        "0.6718540052356143"
+        "0.6718476763415407"
       ],
       [
-        "Warhammer Underworlds",
-        "0.6407222125785902"
+        "Citadel Colour",
+        "0.7291858284357985"
       ],
       [
-        "Age of Sigmar",
-        "0.6312642960316412"
-      ],
-      [
-        "Warhammer 40,000",
-        "0.6228306620818318"
+        "Hobby Tools",
+        "0.7424334575871607"
       ],
       [
         "Horus Heresy",
-        "0.6210813732127468"
+        "0.6210813732127469"
       ],
       [
         "Kill Team",
-        "0.6098752131451716"
+        "0.6098752131451715"
+      ],
+      [
+        "Warhammer 40,000",
+        "0.6228300344330755"
+      ],
+      [
+        "Warhammer Underworlds",
+        "0.6408226925313687"
       ]
     ],
-    "answer_text": "Over the last 12 months, **Hobby Tools** had the highest gross margin at **74.24%**, while **Kill Team** was lowest at **60.99%**. Examples include:\n- **Hobby Tools** \u2014 **74.24%**\n- **Citadel Colour** \u2014 **72.92%**\n- **Black Library** \u2014 **67.19%**\n- **Warhammer Underworlds** \u2014 **64.07%**\n- **Age of Sigmar** \u2014 **63.13%**\nAcross all **8** game systems shown, gross margin ranged from **60.99%** to **74.24%**."
+    "answer_text": "Over the last 12 months, gross margin ranged from **60.99%** to **74.24%** across the 8 game systems shown. Examples include:\n- **Hobby Tools**: **74.24%**\n- **Citadel Colour**: **72.92%**\n- **Black Library**: **67.18%**\n- **Warhammer Underworlds**: **64.08%**\n- **Kill Team**: **60.99%**\n\nAmong the 8 systems, **Hobby Tools** and **Citadel Colour** had the highest margins, while **Kill Team** was the lowest."
   },
   {
     "question": "Weeks of supply and weekly burn rate for AdMech by DC",
     "status": "COMPLETED",
-    "generated_sql": "SELECT\n  `DC`,\n  MEASURE(`Weeks of Supply`) AS `weeks_of_supply`,\n  MEASURE(`Weekly Burn Rate Units`) AS `weekly_burn_rate_units`\nFROM `fe_bar_tinsley_catalog`.`gold_semantic`.`inventory_health`\nWHERE `Faction Abbrev` ILIKE '%AdMech%'\n  AND `DC` IS NOT NULL\n  AND `Is Latest Snapshot` = true\nGROUP BY ALL\nORDER BY `DC` ASC",
-    "sql_description": "You want to see the latest weeks of supply and weekly burn rate for the Adeptus Mechanicus faction, broken down by distribution center.",
+    "generated_sql": "SELECT\n  `DC`,\n  MEASURE(`Weekly Burn Rate Units`) AS `weekly_burn_rate_units`,\n  MEASURE(`Weeks of Supply`) AS `weeks_of_supply`\nFROM `fe_bar_tinsley_catalog`.`gold_semantic`.`inventory_health`\nWHERE `Faction Abbrev` ILIKE '%AdMech%'\n  AND `DC` IS NOT NULL\n  AND `Is Latest Snapshot` = true\nGROUP BY ALL\nORDER BY `DC` ASC",
+    "sql_description": "You're looking for the latest weekly burn rate and weeks of supply for the Adeptus Mechanicus faction, broken down by each distribution center.",
     "result_columns": [
       "DC",
-      "weeks_of_supply",
-      "weekly_burn_rate_units"
+      "weekly_burn_rate_units",
+      "weeks_of_supply"
     ],
     "result_rows": [
       [
         "Memphis Distribution Centre",
-        "8.721311475409836",
-        "30.5"
+        "30.5",
+        "8.721311475409836"
       ],
       [
         "Nottingham Distribution Centre",
-        "1.8640776699029127",
-        "25.75"
+        "25.75",
+        "1.8640776699029127"
       ],
       [
         "Rotterdam EU Hub",
-        "8.125",
-        "16.0"
+        "16.0",
+        "8.125"
       ],
       [
         "Sydney Distribution Centre",
-        "19.545454545454547",
-        "11.0"
+        "11.0",
+        "19.545454545454547"
       ]
     ],
-    "answer_text": "For **AdMech**, the latest snapshot shows weekly burn rate and weeks of supply by distribution center as follows:\n- **Memphis Distribution Centre**: **30.5 units/week** burn rate, **8.72 weeks** of supply\n- **Nottingham Distribution Centre**: **25.75 units/week** burn rate, **1.86 weeks** of supply\n- **Rotterdam EU Hub**: **16.0 units/week** burn rate, **8.13 weeks** of supply\n- **Sydney Distribution Centre**: **11.0 units/week** burn rate, **19.55 weeks** of supply\nAcross the 4 distribution centers shown, **Nottingham** has the lowest cover while **Sydney** has the highest, and Memphis is moving AdMech fastest by weekly burn rate."
+    "answer_text": "For **AdMech**, the weekly burn rate and weeks of supply by distribution center are:\n- **Memphis Distribution Centre:** **30.5 units/week** and **8.72 weeks** of supply\n- **Nottingham Distribution Centre:** **25.75 units/week** and **1.86 weeks** of supply\n- **Rotterdam EU Hub:** **16.0 units/week** and **8.13 weeks** of supply\n- **Sydney Distribution Centre:** **11.0 units/week** and **19.55 weeks** of supply\nAcross these 4 locations, **Memphis** has the highest weekly burn rate, while **Nottingham** has the lowest supply cover and **Sydney** the highest."
   },
   {
     "question": "What are the expected lost sales from stockout risk by DC?",
     "status": "COMPLETED",
     "generated_sql": "SELECT\n  `DC`,\n  MEASURE(`Expected Lost Sales GBP`) AS `expected_lost_sales_gbp`\nFROM `fe_bar_tinsley_catalog`.`gold_semantic`.`stockout_risk`\nWHERE `DC` IS NOT NULL\nGROUP BY ALL\nORDER BY `expected_lost_sales_gbp` DESC",
-    "sql_description": "You want to see the expected lost sales in GBP due to stockout risk, broken down by distribution center (DC).",
+    "sql_description": "You're looking for the expected lost sales in GBP due to stockout risk, broken down by distribution center (DC).",
     "result_columns": [
       "DC",
       "expected_lost_sales_gbp"
@@ -220,21 +220,190 @@
     "result_rows": [
       [
         "Memphis Distribution Centre",
-        "219281.4518381873"
+        "219283.24010051606"
       ],
       [
         "Nottingham Distribution Centre",
-        "65365.84165725746"
+        "65373.459141345134"
       ],
       [
         "Sydney Distribution Centre",
-        "54571.63634363057"
+        "54571.64399005107"
       ],
       [
         "Rotterdam EU Hub",
-        "48386.022506725065"
+        "48385.9528930642"
       ]
     ],
-    "answer_text": "Expected lost sales from stockout risk are highest at **Memphis Distribution Centre** at **GBP 219,281.45**, followed by **Nottingham Distribution Centre** at **GBP 65,365.84**, **Sydney Distribution Centre** at **GBP 54,571.64**, and **Rotterdam EU Hub** at **GBP 48,386.02**. Across the 4 distribution centres shown, **Memphis** is a clear outlier, with expected lost sales more than three times higher than any other location."
+    "answer_text": "Expected lost sales from stockout risk are highest at **Memphis Distribution Centre** at **GBP 219,283.24** and lowest at **Rotterdam EU Hub** at **GBP 48,385.95**. The full breakdown is:\n- **Memphis Distribution Centre**: **GBP 219,283.24**\n- **Nottingham Distribution Centre**: **GBP 65,373.46**\n- **Sydney Distribution Centre**: **GBP 54,571.64**\n- **Rotterdam EU Hub**: **GBP 48,385.95**\n\nMemphis stands out with expected lost sales that are more than three times Nottingham\u2019s, making it the clear highest-risk DC in this result."
+  },
+  {
+    "question": "How does the US 25% tariff scenario change the cost of moving 40k stock into Memphis?",
+    "status": "COMPLETED",
+    "generated_sql": "WITH `baseline` AS (\n  SELECT\n    `Origin DC`,\n    `Mode`,\n    MEASURE(`Avg Cost Per Unit Ref Move GBP`) AS `baseline_cost_per_unit_gbp`,\n    MEASURE(`Avg Variable Cost Per Unit GBP`) AS `baseline_variable_cost_per_unit_gbp`,\n    MEASURE(`Avg Net Duty Per Unit GBP`) AS `baseline_net_duty_per_unit_gbp`,\n    MEASURE(`Avg Fixed Cost Per Move GBP`) AS `baseline_fixed_cost_per_move_gbp`\n  FROM `fe_bar_tinsley_catalog`.`gold_semantic`.`stock_move_costs`\n  WHERE `Destination DC` IS NOT NULL\n    AND `Origin DC` IS NOT NULL\n    AND `Mode` IS NOT NULL\n    AND `Game System` IS NOT NULL\n    AND `Tariff Scenario` IS NOT NULL\n    AND `Destination DC` ILIKE '%Memphis%'\n    AND `Game System` ILIKE '%Warhammer 40,000%'\n    AND `Tariff Scenario` = 'Baseline'\n  GROUP BY ALL\n),\n`us25` AS (\n  SELECT\n    `Origin DC`,\n    `Mode`,\n    MEASURE(`Avg Cost Per Unit Ref Move GBP`) AS `us25_cost_per_unit_gbp`,\n    MEASURE(`Avg Variable Cost Per Unit GBP`) AS `us25_variable_cost_per_unit_gbp`,\n    MEASURE(`Avg Net Duty Per Unit GBP`) AS `us25_net_duty_per_unit_gbp`,\n    MEASURE(`Avg Fixed Cost Per Move GBP`) AS `us25_fixed_cost_per_move_gbp`\n  FROM `fe_bar_tinsley_catalog`.`gold_semantic`.`stock_move_costs`\n  WHERE `Destination DC` IS NOT NULL\n    AND `Origin DC` IS NOT NULL\n    AND `Mode` IS NOT NULL\n    AND `Game System` IS NOT NULL\n    AND `Tariff Scenario` IS NOT NULL\n    AND `Destination DC` ILIKE '%Memphis%'\n    AND `Game System` ILIKE '%Warhammer 40,000%'\n    AND `Tariff Scenario` = 'US additional 25%'\n  GROUP BY ALL\n)\nSELECT\n  `b`.`Origin DC`,\n  `b`.`Mode`,\n  `b`.`baseline_cost_per_unit_gbp`,\n  `u`.`us25_cost_per_unit_gbp`,\n  `u`.`us25_cost_per_unit_gbp` - `b`.`baseline_cost_per_unit_gbp` AS `delta_cost_per_unit_gbp`,\n  `b`.`baseline_variable_cost_per_unit_gbp`,\n  `u`.`us25_variable_cost_per_unit_gbp`,\n  `u`.`us25_variable_cost_per_unit_gbp` - `b`.`baseline_variable_cost_per_unit_gbp` AS `delta_variable_cost_per_unit_gbp`,\n  `b`.`baseline_net_duty_per_unit_gbp`,\n  `u`.`us25_net_duty_per_unit_gbp`,\n  `u`.`us25_net_duty_per_unit_gbp` - `b`.`baseline_net_duty_per_unit_gbp` AS `delta_net_duty_per_unit_gbp`,\n  `b`.`baseline_fixed_cost_per_move_gbp`,\n  `u`.`us25_fixed_cost_per_move_gbp`,\n  `u`.`us25_fixed_cost_per_move_gbp` - `b`.`baseline_fixed_cost_per_move_gbp` AS `delta_fixed_cost_per_move_gbp`\nFROM `baseline` AS `b`\nINNER JOIN `us25` AS `u`\n  ON `b`.`Origin DC` = `u`.`Origin DC`\n AND `b`.`Mode` = `u`.`Mode`\nORDER BY `delta_cost_per_unit_gbp` DESC, `b`.`Origin DC` ASC, `b`.`Mode` ASC",
+    "sql_description": "You want to see how the US 25% tariff scenario affects the cost of moving Warhammer 40,000 stock into the Memphis distribution center, broken down by origin DC and transport mode.",
+    "result_columns": [
+      "Origin DC",
+      "Mode",
+      "baseline_cost_per_unit_gbp",
+      "us25_cost_per_unit_gbp",
+      "delta_cost_per_unit_gbp",
+      "baseline_variable_cost_per_unit_gbp",
+      "us25_variable_cost_per_unit_gbp",
+      "delta_variable_cost_per_unit_gbp",
+      "baseline_net_duty_per_unit_gbp",
+      "us25_net_duty_per_unit_gbp",
+      "delta_net_duty_per_unit_gbp",
+      "baseline_fixed_cost_per_move_gbp",
+      "us25_fixed_cost_per_move_gbp",
+      "delta_fixed_cost_per_move_gbp"
+    ],
+    "result_rows": [
+      [
+        "Nottingham Distribution Centre",
+        "Courier",
+        "17.792398795180716",
+        "20.420633734939766",
+        "2.62823493975905",
+        "10.85766746987952",
+        "13.485902409638554",
+        "2.628234939759034",
+        "1.7521566265060233",
+        "4.380391566265058",
+        "2.628234939759035",
+        "116.4099999999999",
+        "116.4099999999999",
+        "0.0"
+      ],
+      [
+        "Nottingham Distribution Centre",
+        "Air",
+        "8.9068421686747",
+        "11.53507710843374",
+        "2.6282349397590394",
+        "6.147604819277111",
+        "8.775839759036145",
+        "2.628234939759034",
+        "1.7521566265060244",
+        "4.380391566265059",
+        "2.628234939759035",
+        "231.5900000000001",
+        "231.5900000000001",
+        "0.0"
+      ],
+      [
+        "Rotterdam EU Hub",
+        "Sea",
+        "3.4316674698795167",
+        "6.059902409638556",
+        "2.6282349397590394",
+        "2.494004819277108",
+        "5.122239759036144",
+        "2.628234939759036",
+        "1.7521566265060238",
+        "4.380391566265058",
+        "2.6282349397590345",
+        "787.0",
+        "787.0",
+        "0.0"
+      ],
+      [
+        "Nottingham Distribution Centre",
+        "Sea",
+        "3.3915192771084337",
+        "6.019754216867471",
+        "2.6282349397590377",
+        "2.453859036144577",
+        "5.082093975903615",
+        "2.628234939759038",
+        "1.7521566265060242",
+        "4.380391566265059",
+        "2.628234939759035",
+        "787.0",
+        "787.0",
+        "0.0"
+      ],
+      [
+        "Rotterdam EU Hub",
+        "Air",
+        "9.110387951807231",
+        "11.738622891566267",
+        "2.628234939759036",
+        "6.351151807228916",
+        "8.97938674698795",
+        "2.628234939759034",
+        "1.7521566265060233",
+        "4.38039156626506",
+        "2.6282349397590368",
+        "231.5900000000001",
+        "231.5900000000001",
+        "0.0"
+      ],
+      [
+        "Rotterdam EU Hub",
+        "Courier",
+        "18.138053012048186",
+        "20.76628795180722",
+        "2.628234939759036",
+        "11.203310843373494",
+        "13.83154578313253",
+        "2.628234939759036",
+        "1.7521566265060238",
+        "4.380391566265058",
+        "2.6282349397590345",
+        "116.4099999999999",
+        "116.4099999999999",
+        "0.0"
+      ],
+      [
+        "Sydney Distribution Centre",
+        "Air",
+        "10.557868674698792",
+        "13.186103614457828",
+        "2.628234939759036",
+        "7.673893975903611",
+        "10.30212891566265",
+        "2.6282349397590385",
+        "1.7521566265060244",
+        "4.380391566265058",
+        "2.628234939759034",
+        "242.06000000000012",
+        "242.06000000000012",
+        "0.0"
+      ],
+      [
+        "Sydney Distribution Centre",
+        "Sea",
+        "3.5879445783132535",
+        "6.216179518072289",
+        "2.628234939759036",
+        "2.598818072289155",
+        "5.227053012048192",
+        "2.628234939759037",
+        "1.752156626506023",
+        "4.380391566265061",
+        "2.6282349397590377",
+        "830.1999999999988",
+        "830.1999999999988",
+        "0.0"
+      ],
+      [
+        "Sydney Distribution Centre",
+        "Courier",
+        "20.755398795180728",
+        "23.383633734939757",
+        "2.6282349397590288",
+        "13.508515662650607",
+        "16.13675060240965",
+        "2.628234939759041",
+        "1.7521566265060242",
+        "4.380391566265061",
+        "2.6282349397590368",
+        "121.6499999999998",
+        "121.6499999999998",
+        "0.0"
+      ]
+    ],
+    "answer_text": "Would you prefer to see the total cost impact for moving exactly 40,000 units instead of average cost per unit?"
   }
 ]

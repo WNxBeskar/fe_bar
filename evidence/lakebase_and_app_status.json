@@ -14,13 +14,13 @@
       "detailed_state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE",
       "last_sync": {
         "delta_table_sync_info": {
-          "delta_commit_timestamp": "2026-12-18T14:53:56.928Z",
-          "delta_commit_version": 1
+          "delta_commit_timestamp": "2026-12-18T16:13:11.710Z",
+          "delta_commit_version": 4
         },
-        "sync_end_timestamp": "2026-12-18T14:54:50.462188Z",
-        "sync_start_timestamp": "2026-12-18T14:54:40.523789Z"
+        "sync_end_timestamp": "2026-12-18T16:14:06.998292Z",
+        "sync_start_timestamp": "2026-12-18T16:13:57.324743Z"
       },
-      "message": "Synced table creation succeeded using Delta Live Tables: https://fevm-fe-bar-tinsley.cloud.databricks.com#joblist/pipelines/dc4cd702-092f-4e6a-92d4-fd033b2757ba/updates/06154cb0-c5d4-43b6-a456-834c9eb9ec5b."
+      "message": "Synced table creation succeeded using Delta Live Tables: https://fevm-fe-bar-tinsley.cloud.databricks.com#joblist/pipelines/dc4cd702-092f-4e6a-92d4-fd033b2757ba/updates/adcdebdf-0688-4fd7-a68a-990d44e1f3ea."
     }
   },
   "app": {
@@ -36,12 +36,12 @@
       "state": "ACTIVE"
     },
     "active_deployment": {
-      "deployment_id": "01f1faf3322718e3ac0cf85117b0dfc5",
+      "deployment_id": "01f1fafe2a5212739abfa2c5eb8aa8b5",
       "status": {
         "message": "Traffic switched successfully",
         "state": "SUCCEEDED"
       },
-      "create_time": "2026-12-18T14:56:25Z"
+      "create_time": "2026-12-18T16:14:56Z"
     },
     "resources": [
       "sql-warehouse",

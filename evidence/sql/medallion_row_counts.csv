@@ -1,11 +1,11 @@
 table_name,row_count
-silver.fct_order_line,637816
-silver.fct_shipment,606861
+silver.dim_product,706
+bronze.sales_orders_raw,651866
+silver.fct_order_line,637838
+silver.fct_shipment,605133
 silver.fct_inventory_daily,593064
 silver.fct_purchase_order,10023
-silver.dim_product,706
-bronze.sales_orders_raw,646052
-gold.daily_demand_sku_dc,299585
+gold.daily_demand_sku_dc,299590
 gold.inventory_position,936
 gold.demand_forecast,81000
 gold.reorder_recommendations,900

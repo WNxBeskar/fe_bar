@@ -1,6 +1,6 @@
-/local_disk0/.ephemeral_nfs/envs/pythonEnv-3de98404-5bbb-4e52-8c65-b9d1d2750bd8/lib/python3.12/site-packages/mlflow/pyfunc/utils/data_validation.py:186: UserWarning: Add type hints to the `predict` method to enable data validation and automatic signature inference during model logging. Check https://mlflow.org/docs/latest/model/python_model.html#type-hint-usage-in-pythonmodel for more details.
+/local_disk0/.ephemeral_nfs/envs/pythonEnv-ab6cf0de-76c4-42b1-9a6f-d4498161572f/lib/python3.12/site-packages/mlflow/pyfunc/utils/data_validation.py:186: UserWarning: Add type hints to the `predict` method to enable data validation and automatic signature inference during model logging. Check https://mlflow.org/docs/latest/model/python_model.html#type-hint-usage-in-pythonmodel for more details.
   color_warning(
-Exception ignored on calling ctypes callback function: <function _ThreadpoolInfo._find_modules_with_dl_iterate_phdr.<locals>.match_module_callback at 0xfffb7c4c9120>
+Exception ignored on calling ctypes callback function: <function _ThreadpoolInfo._find_modules_with_dl_iterate_phdr.<locals>.match_module_callback at 0xff830ecb5580>
 Traceback (most recent call last):
   File "/databricks/python/lib/python3.12/site-packages/threadpoolctl.py", line 400, in match_module_callback
     self._make_module_from_path(filepath)
@@ -16,4 +16,4 @@ Traceback (most recent call last):
 AttributeError: 'NoneType' object has no attribute 'split'
 
 
-Wrote 81,000 forecast rows for 900 series from origin 2026-10-31 (model v1)
+Wrote 81,000 forecast rows for 900 series from origin 2026-10-31 (model v2)
