@@ -5,7 +5,7 @@ app status (JSON). Standard library only; uses the Databricks CLI.
   python3 scripts/capture_evidence.py semantic --warehouse-id <id>
   python3 scripts/capture_evidence.py dashboard --warehouse-id <id>
   python3 scripts/capture_evidence.py job-logs --job gw_forecast_and_reorder --prefix 02_forecast
-  python3 scripts/capture_evidence.py genie    --space-id <id>
+  python3 scripts/capture_evidence.py genie    [--space-id <id>]
   python3 scripts/capture_evidence.py status
 """
 
@@ -218,7 +218,13 @@ def cmd_job_logs(a):
             write(f"{a.prefix}_{t['task_key']}.log", text)
 
 
+def bundle_genie_space_id(profile):
+    s = cli(profile, "bundle", "summary", "-o", "json")["resources"]
+    return s["genie_spaces"]["supply_chain"]["id"]
+
+
 def cmd_genie(a):
+    a.space_id = a.space_id or bundle_genie_space_id(a.profile)
     results = []
     for q in GENIE_QUESTIONS:
         r = cli(a.profile, "api", "post", f"/api/2.0/genie/spaces/{a.space_id}/start-conversation",
@@ -274,7 +280,7 @@ def main():
     p.add_argument("--job")
     p.add_argument("--run-id")
     p.add_argument("--prefix", default="run")
-    p.add_argument("--space-id")
+    p.add_argument("--space-id", help="Genie space; defaults to the bundle-managed genie_spaces.supply_chain")
     p.add_argument("--only", nargs="*")
     a = p.parse_args()
     {"sql": cmd_sql, "semantic": cmd_semantic, "dashboard": cmd_dashboard, "job-logs": cmd_job_logs, "genie": cmd_genie,
