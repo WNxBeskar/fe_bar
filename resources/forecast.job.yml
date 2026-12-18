@@ -1,0 +1,85 @@
+resources:
+  jobs:
+    gw_forecast_and_reorder:
+      name: gw_supply_chain_forecast_and_reorder
+      description: Land planner decisions -> daily refresh -> (weekly retrain) -> forecast scoring -> reorder recommendations -> Lakebase sync + gold_semantic metric views
+      schedule:
+        quartz_cron_expression: "0 0 5 * * ?"
+        timezone_id: Europe/London
+        pause_status: PAUSED  # unpause once the demo is running end to end
+      parameters:
+        - name: retrain
+          default: "true"  # set "false" on daily runs to score with the existing @champion model
+      tasks:
+        - task_key: land_approvals
+          environment_key: ml
+          spark_python_task:
+            python_file: ../src/lakebase/approvals_to_uc.py
+            parameters: ["--catalog", "${var.catalog}", "--instance", "${resources.database_instances.gw_lakebase.name}"]
+
+        - task_key: refresh_medallion
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.gw_medallion.id}
+
+        - task_key: should_retrain
+          depends_on:
+            - task_key: refresh_medallion
+          condition_task:
+            op: NOT_EQUAL
+            left: "{{job.parameters.retrain}}"
+            right: "false"
+
+        - task_key: train_forecast
+          depends_on:
+            - task_key: should_retrain
+              outcome: "true"
+          environment_key: ml
+          spark_python_task:
+            python_file: ../src/ml/train_forecast.py
+            parameters: ["--catalog", "${var.catalog}"]
+
+        - task_key: score_forecast
+          depends_on:
+            - task_key: train_forecast
+            - task_key: should_retrain
+              outcome: "false"
+          run_if: AT_LEAST_ONE_SUCCESS
+          environment_key: ml
+          spark_python_task:
+            python_file: ../src/ml/score_forecast.py
+            parameters: ["--catalog", "${var.catalog}"]
+
+        - task_key: reorder_calc
+          depends_on:
+            - task_key: score_forecast
+          environment_key: ml
+          spark_python_task:
+            python_file: ../src/ml/reorder_calc.py
+            parameters: ["--catalog", "${var.catalog}"]
+
+        - task_key: build_semantic_layer
+          depends_on:
+            - task_key: reorder_calc
+          environment_key: ml
+          spark_python_task:
+            python_file: ../src/semantic/build_metric_views.py
+            parameters: ["--catalog", "${var.catalog}"]
+
+        - task_key: refresh_lakebase
+          depends_on:
+            - task_key: reorder_calc
+          environment_key: ml
+          spark_python_task:
+            python_file: ../src/lakebase/refresh_synced_table.py
+            parameters: ["--synced-table", "${resources.synced_database_tables.reorder_recommendations_synced.name}",
+                         "--instance", "${resources.database_instances.gw_lakebase.name}"]
+
+      environments:
+        - environment_key: ml
+          spec:
+            environment_version: "3"
+            dependencies:
+              - lightgbm==4.5.0
+              - mlflow>=2.20,<3.2
+              - psycopg[binary]>=3.2
+              - databricks-sdk>=0.65
