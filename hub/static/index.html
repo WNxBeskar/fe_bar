@@ -98,7 +98,7 @@
         <div x-show="exec" style="display:flex;flex-direction:column;gap:24px">
           <div class="grid kpis">
             <div class="card kpi">
-              <div class="label">Projected lost sales · 90 days</div>
+              <div class="label" title="Demand not covered by stock on hand plus committed supply (open POs, approved factory orders and moves). Assumes no new orders are placed.">Projected lost sales · 90 days, no new orders</div>
               <div class="value" x-text="fmt.gbp(kpi('projected_lost_sales_gbp_90'), true)"></div>
               <div class="foot">
                 <template x-if="lostSalesDelta() !== null">
@@ -176,7 +176,7 @@
             <div class="card">
               <div class="card-head">
                 <h2>Projected lost sales by week</h2>
-                <span class="sub">demand not covered by stock and committed supply</span>
+                <span class="sub">demand not covered by stock and committed supply, if no new orders are placed</span>
               </div>
               <div id="ch-lost" class="chart" role="img" aria-label="Projected lost sales by week and distribution centre"></div>
             </div>
