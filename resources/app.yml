@@ -10,7 +10,7 @@ resources:
             id: ${var.warehouse_id}
             permission: CAN_USE
         - name: lakebase
-          database:
-            instance_name: ${resources.database_instances.gw_lakebase.name}
-            database_name: gw_ops
+          postgres:
+            branch: projects/gw-supply/branches/production
+            database: projects/gw-supply/branches/production/databases/${resources.postgres_databases.gw_ops.database_id}
             permission: CAN_CONNECT_AND_CREATE
