@@ -1,0 +1,7 @@
+Instance gw-lakebase (AVAILABLE) host ep-cool-frost-d19cnsmv.database.us-west-2.cloud.databricks.com; app role 06f4df6d-c2bd-4773-a840-ed038bb01174
+  [OK] GRANT USAGE ON SCHEMA app, planner TO "06f4df6d-c2bd-4773-a840-ed038bb01174"
+  [OK] GRANT SELECT, INSERT ON app.reorder_approvals TO "06f4df6d-c2bd-4773-a840-ed038bb01174"
+  [OK] GRANT SELECT ON ALL TABLES IN SCHEMA planner TO "06f4df6d-c2bd-4773-a840-ed038bb01174"
+  [OK] ALTER DEFAULT PRIVILEGES IN SCHEMA planner GRANT SELECT ON TABLES TO "06f4df6d-c2bd-4773-a840-ed038bb01174"
+  planner.reorder_recommendations: 900 rows
+  app.reorder_approvals: 0 rows

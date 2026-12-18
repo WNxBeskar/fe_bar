@@ -1,0 +1,4 @@
+object,rows
+"planner.reorder_recommendations (Lakebase synced table, via UC)",900
+gold.reorder_recommendations (Delta),900
+"gold.reorder_approvals (Delta, landed by job)",0

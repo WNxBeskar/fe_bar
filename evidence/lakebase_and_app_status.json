@@ -1,0 +1,51 @@
+{
+  "lakebase_instance": {
+    "name": "gw-lakebase",
+    "state": "AVAILABLE",
+    "capacity": "CU_1",
+    "pg_version": "PG_VERSION_16",
+    "creation_time": "2026-12-18T14:41:57Z"
+  },
+  "synced_table": {
+    "name": "fe_bar_tinsley_catalog.planner.reorder_recommendations",
+    "source": "fe_bar_tinsley_catalog.gold.reorder_recommendations",
+    "scheduling_policy": "SNAPSHOT",
+    "status": {
+      "detailed_state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE",
+      "last_sync": {
+        "delta_table_sync_info": {
+          "delta_commit_timestamp": "2026-12-18T14:53:56.928Z",
+          "delta_commit_version": 1
+        },
+        "sync_end_timestamp": "2026-12-18T14:54:50.462188Z",
+        "sync_start_timestamp": "2026-12-18T14:54:40.523789Z"
+      },
+      "message": "Synced table creation succeeded using Delta Live Tables: https://fevm-fe-bar-tinsley.cloud.databricks.com#joblist/pipelines/dc4cd702-092f-4e6a-92d4-fd033b2757ba/updates/06154cb0-c5d4-43b6-a456-834c9eb9ec5b."
+    }
+  },
+  "app": {
+    "name": "gw-reorder-planner",
+    "app_status": {
+      "message": "App has status: App is running",
+      "running_instances": 1,
+      "state": "RUNNING"
+    },
+    "compute_status": {
+      "active_instances": 1,
+      "message": "App compute is running.",
+      "state": "ACTIVE"
+    },
+    "active_deployment": {
+      "deployment_id": "01f1faf3322718e3ac0cf85117b0dfc5",
+      "status": {
+        "message": "Traffic switched successfully",
+        "state": "SUCCEEDED"
+      },
+      "create_time": "2026-12-18T14:56:25Z"
+    },
+    "resources": [
+      "sql-warehouse",
+      "lakebase"
+    ]
+  }
+}

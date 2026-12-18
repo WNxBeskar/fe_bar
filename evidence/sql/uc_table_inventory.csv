@@ -1,0 +1,55 @@
+table_schema,table_name,table_type,comment
+bronze,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_customers_raw_1,MANAGED,"Trade accounts, Warhammer stores and webstores"
+bronze,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_distribution_centers_raw_1,MANAGED,Distribution centre reference data
+bronze,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_inventory_snapshots_raw_1,MANAGED,End-of-day on-hand and on-order units per SKU per DC
+bronze,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_po_receipts_raw_1,MANAGED,Goods received against purchase orders
+bronze,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_products_raw_1,MANAGED,Product master CDC feed: price and lifecycle changes
+bronze,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_purchase_orders_raw_1,MANAGED,Replenishment and launch allocation POs to suppliers
+bronze,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_release_calendar_raw_1,MANAGED,Pre-order and launch dates for new releases
+bronze,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_sales_orders_raw_1,MANAGED,Customer order lines placed on a distribution centre
+bronze,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_shipments_raw_1,MANAGED,Shipped order lines with promised and actual delivery dates
+bronze,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_suppliers_raw_1,MANAGED,Supplier reference data
+bronze,customers_raw,STREAMING_TABLE,"Trade accounts, Warhammer stores and webstores"
+bronze,distribution_centers_raw,STREAMING_TABLE,Distribution centre reference data
+bronze,event_log_e13f9701_82d4_417a_a4db_c0edfcb75dd5,MANAGED,
+bronze,inventory_snapshots_raw,STREAMING_TABLE,End-of-day on-hand and on-order units per SKU per DC
+bronze,po_receipts_raw,STREAMING_TABLE,Goods received against purchase orders
+bronze,products_raw,STREAMING_TABLE,Product master CDC feed: price and lifecycle changes
+bronze,purchase_orders_raw,STREAMING_TABLE,Replenishment and launch allocation POs to suppliers
+bronze,release_calendar_raw,STREAMING_TABLE,Pre-order and launch dates for new releases
+bronze,sales_orders_raw,STREAMING_TABLE,Customer order lines placed on a distribution centre
+bronze,shipments_raw,STREAMING_TABLE,Shipped order lines with promised and actual delivery dates
+bronze,suppliers_raw,STREAMING_TABLE,Supplier reference data
+gold,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_abc_xyz_classification_1,MANAGED,"ABC (share of trailing-365-day revenue within the DC: A <= 80%, B <= 95%, C rest) x XYZ (weekly demand coefficient of variation: X < 0.5, Y < 1.0, Z otherwise) per SKU per DC."
+gold,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_daily_demand_sku_dc_1,MANAGED,"Daily units ordered vs shipped per SKU per DC (by order date). stockout_flag marks days where demand was not fully filled, i.e. sales were censored by a stockout."
+gold,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_inventory_position_1,MANAGED,Latest inventory position per SKU per DC: on hand + open purchase order units.
+gold,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_kpi_service_daily_1,MANAGED,"Daily service KPIs per DC: unit fill rate, OTIF (on-time in-full order lines), SKUs out of stock and inventory value."
+gold,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_supplier_lead_time_stats_1,MANAGED,"Actual PO lead time (order date to final receipt) per supplier, DC and category; replenishment POs only."
+gold,abc_xyz_classification,MATERIALIZED_VIEW,"ABC (share of trailing-365-day revenue within the DC: A <= 80%, B <= 95%, C rest) x XYZ (weekly demand coefficient of variation: X < 0.5, Y < 1.0, Z otherwise) per SKU per DC."
+gold,daily_demand_sku_dc,MATERIALIZED_VIEW,"Daily units ordered vs shipped per SKU per DC (by order date). stockout_flag marks days where demand was not fully filled, i.e. sales were censored by a stockout."
+gold,demand_forecast,MANAGED,"Daily demand forecast (expected units and P90) for the next 90 days per active SKU x DC, from fe_bar_tinsley_catalog.ml.demand_forecaster@champion"
+gold,inventory_position,MATERIALIZED_VIEW,Latest inventory position per SKU per DC: on hand + open purchase order units.
+gold,kpi_service_daily,MATERIALIZED_VIEW,"Daily service KPIs per DC: unit fill rate, OTIF (on-time in-full order lines), SKUs out of stock and inventory value."
+gold,reorder_approvals,MANAGED,"Planner decisions on reorder recommendations, captured in Lakebase by the app and landed here by the forecast job"
+gold,reorder_recommendations,MANAGED,"Reorder recommendations per SKU x DC: safety stock, reorder point, EOQ and recommended order quantity. Excludes limited editions and Last Chance / Discontinued / Sold Out lines."
+gold,supplier_lead_time_stats,MATERIALIZED_VIEW,"Actual PO lead time (order date to final receipt) per supplier, DC and category; replenishment POs only."
+silver,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_dim_customer_1,MANAGED,"Trade customers: Warhammer stores, independent stockists, webstores"
+silver,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_dim_dc_1,MANAGED,Distribution centres
+silver,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_dim_product_1,MANAGED,"Games Workshop product master, SCD Type 2 (price and lifecycle history). Current rows have __END_AT IS NULL."
+silver,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_dim_supplier_1,MANAGED,Suppliers and quoted lead times
+silver,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_fct_inventory_daily_1,MANAGED,End-of-day stock per SKU per DC
+silver,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_fct_order_line_1,MANAGED,Deduplicated customer order lines
+silver,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_fct_po_receipt_1,MANAGED,Goods receipts against purchase orders
+silver,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_fct_purchase_order_1,MANAGED,Purchase orders to suppliers
+silver,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_fct_shipment_1,MANAGED,Shipped order lines with delivery performance
+silver,__materialization_mat_e13f9701_82d4_417a_a4db_c0edfcb75dd5_release_calendar_1,MANAGED,Pre-order and launch dates for releases in the data window
+silver,dim_customer,MATERIALIZED_VIEW,"Trade customers: Warhammer stores, independent stockists, webstores"
+silver,dim_dc,MATERIALIZED_VIEW,Distribution centres
+silver,dim_product,STREAMING_TABLE,"Games Workshop product master, SCD Type 2 (price and lifecycle history). Current rows have __END_AT IS NULL."
+silver,dim_supplier,MATERIALIZED_VIEW,Suppliers and quoted lead times
+silver,fct_inventory_daily,MATERIALIZED_VIEW,End-of-day stock per SKU per DC
+silver,fct_order_line,MATERIALIZED_VIEW,Deduplicated customer order lines
+silver,fct_po_receipt,MATERIALIZED_VIEW,Goods receipts against purchase orders
+silver,fct_purchase_order,MATERIALIZED_VIEW,Purchase orders to suppliers
+silver,fct_shipment,MATERIALIZED_VIEW,Shipped order lines with delivery performance
+silver,release_calendar,MATERIALIZED_VIEW,Pre-order and launch dates for releases in the data window

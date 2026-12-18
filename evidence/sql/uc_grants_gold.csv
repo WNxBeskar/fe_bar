@@ -1,0 +1,9 @@
+Principal,ActionType,ObjectType,ObjectKey
+fbbab7a9-8f64-47fc-82c7-1eb2c5802929,READ METADATA,METASTORE,metastore_aws_us_west_2
+06f4df6d-c2bd-4773-a840-ed038bb01174,SELECT,SCHEMA,fe_bar_tinsley_catalog.gold
+06f4df6d-c2bd-4773-a840-ed038bb01174,USE SCHEMA,SCHEMA,fe_bar_tinsley_catalog.gold
+clayton.tinsley@databricks.com,ALL PRIVILEGES,CATALOG,fe_bar_tinsley_catalog
+clayton.tinsley@databricks.com,MANAGE,CATALOG,fe_bar_tinsley_catalog
+account users,READ METADATA,METASTORE,metastore_aws_us_west_2
+aec5be3d-de3c-404c-8e60-feed0f265fd3,ALL PRIVILEGES,CATALOG,fe_bar_tinsley_catalog
+aec5be3d-de3c-404c-8e60-feed0f265fd3,MANAGE,CATALOG,fe_bar_tinsley_catalog

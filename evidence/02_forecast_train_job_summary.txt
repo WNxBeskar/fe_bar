@@ -1,0 +1,7 @@
+job: gw_supply_chain_forecast_and_reorder  run_id: 302660147120915  state: SUCCESS
+start: 2026-12-18 14:36:11 UTC
+  task refresh_medallion        SUCCESS        102s
+  task should_retrain           SUCCESS          1s
+  task train_forecast           SUCCESS        132s
+  task score_forecast           SUCCESS         45s
+  task reorder_calc             SUCCESS         26s

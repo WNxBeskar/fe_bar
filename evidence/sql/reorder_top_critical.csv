@@ -1,0 +1,21 @@
+dc_id,sku,product_name,abc_xyz,qty_on_hand,inventory_position,reorder_point,safety_stock,forecast_daily_demand,days_of_supply,projected_stockout_date,lead_time_days,recommended_qty,order_value_gbp
+DC-MEM,GW-71-014,Combat Patrol: Genestealer Cults,AX,0,144,308,96,4.833,35.8,2026-11-01,43.9,212,6657.0
+DC-MEM,GW-71-003,Combat Patrol: Orks,AX,0,120,220,72,3.365,43.4,2026-11-01,43.9,164,6068.0
+DC-NOT,GW-48-003,Space Marines: Redemptor Dreadnought,AX,0,216,270,107,7.395,31.3,2026-11-01,22.0,444,5479.0
+DC-MEM,GW-70-012,Spearhead: Kharadron Overlords,AX,0,96,199,60,3.121,36.2,2026-11-01,44.6,176,5414.0
+DC-MEM,GW-48-016,Astra Militarum: Leman Russ Battle Tank,AX,0,252,496,150,7.885,38.6,2026-11-01,43.9,438,5238.0
+DC-MEM,GW-48-008,Necrons: Canoptek Wraiths,AX,0,180,300,93,4.711,46.2,2026-11-01,43.9,324,4212.0
+DC-MEM,GW-102-004,Kill Team: Exaction Squad,AX,0,72,167,54,2.555,33.1,2026-11-01,44.3,204,3862.0
+DC-NOT,GW-48-010,Orks: Beast Snagga Boyz,AZ,0,36,104,43,2.798,12.5,2026-11-01,22.0,282,3627.0
+DC-SYD,GW-71-014,Combat Patrol: Genestealer Cults,AY,0,48,108,35,1.265,45.1,2026-11-01,57.4,112,3517.0
+DC-EUR,GW-71-006,Combat Patrol: Aeldari,AY,0,48,56,23,1.22,49.1,2026-11-01,27.4,100,3424.0
+DC-SYD,GW-70-011,Spearhead: Ossiarch Bonereapers,AY,0,48,96,32,1.122,50.2,2026-11-01,57.4,116,2946.0
+DC-EUR,GW-70-003,Spearhead: Sylvaneth,AZ,0,0,42,21,0.798,0.0,2026-11-01,26.7,100,2823.0
+DC-SYD,GW-48-032,World Eaters: Khorne Berzerkers,AY,0,72,125,43,1.43,57.4,2026-11-01,57.4,180,2549.0
+DC-SYD,GW-71-006,Combat Patrol: Aeldari,AY,0,24,52,19,0.579,48.3,2026-11-01,57.4,72,2465.0
+DC-SYD,GW-48-022,Chaos Space Marines: Chosen,AY,0,72,105,37,1.183,72.7,2026-11-01,57.4,162,2176.0
+DC-MEM,GW-22-002,Layer: Calgar Blue,AX,0,900,1542,488,28.032,36.2,2026-11-01,37.6,2170,2018.0
+DC-SYD,GW-71-009,Combat Patrol: Death Guard,AZ,0,24,43,19,0.419,67.2,2026-11-01,57.4,64,2001.0
+DC-SYD,GW-48-010,Orks: Beast Snagga Boyz,AZ,0,72,78,28,0.857,97.4,2026-11-01,57.4,144,1852.0
+DC-NOT,GW-29-007,Contrast: Space Wolves Grey,AX,0,210,336,136,13.133,16.4,2026-11-01,15.2,1340,1702.0
+DC-NOT,GW-24-005,Shade: Seraphim Sepia,AX,0,270,395,157,15.672,18.6,2026-11-01,15.2,1520,1687.0

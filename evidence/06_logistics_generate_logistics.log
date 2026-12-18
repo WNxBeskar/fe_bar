@@ -1,0 +1,4 @@
+Products read: 234; lanes: 34 x 9 rate-card versions; tariff scenarios: 4
+Stock transfers DQ: +12 duplicates, 2 zero-unit rows
+Row counts: {'transfer_lanes': 306, 'tariff_schedule': 240, 'stock_transfers': 1171, 'hs_classification': 8}
+Simulated 2-year transfer spend (GBP): {'actual_freight_gbp': 608756, 'handling_gbp': 52757, 'customs_fee_gbp': 74820, 'insurance_gbp': 2215, 'duty_paid_gbp': 31363}

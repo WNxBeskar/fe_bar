@@ -1,0 +1,5 @@
+Generating 730 days: 2024-11-01 -> 2026-10-31
+  234 SKUs, 1500 customers, 4 DCs
+  sales_orders DQ: +6397 duplicates, 1262 null SKUs, 595 negative qty, 19367 dd/MM/yyyy dates, 3240 late arrivals (base 639655)
+Row counts: {'distribution_centers': 4, 'suppliers': 4, 'customers': 1500, 'release_calendar': 53, 'products': 706, 'sales_orders': 646052, 'shipments': 606861, 'inventory_snapshots': 594250, 'purchase_orders': 10023, 'po_receipts': 10919}
+Unit fill rate: 0.953; limited editions sold out: 2

@@ -1,0 +1,35 @@
+Exception ignored on calling ctypes callback function: <function _ThreadpoolInfo._find_modules_with_dl_iterate_phdr.<locals>.match_module_callback at 0xff8047c968e0>
+Traceback (most recent call last):
+  File "/databricks/python/lib/python3.12/site-packages/threadpoolctl.py", line 400, in match_module_callback
+    self._make_module_from_path(filepath)
+  File "/databricks/python/lib/python3.12/site-packages/threadpoolctl.py", line 515, in _make_module_from_path
+    module = module_class(filepath, prefix, user_api, internal_api)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/databricks/python/lib/python3.12/site-packages/threadpoolctl.py", line 606, in __init__
+    self.version = self.get_version()
+                   ^^^^^^^^^^^^^^^^^^
+  File "/databricks/python/lib/python3.12/site-packages/threadpoolctl.py", line 646, in get_version
+    config = get_config().split()
+             ^^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'split'
+/local_disk0/.ephemeral_nfs/envs/pythonEnv-bc2a4847-1832-4f56-8b37-10099652ef1b/lib/python3.12/site-packages/mlflow/pyfunc/utils/data_validation.py:186: UserWarning: Add type hints to the `predict` method to enable data validation and automatic signature inference during model logging. Check https://mlflow.org/docs/latest/model/python_model.html#type-hint-usage-in-pythonmodel for more details.
+  color_warning(
+
+
+593,076 series-days, 936 series, data ends 2026-10-31
+Backtest: {'backtest_wape_daily': 0.7602, 'backtest_wape_weekly': 0.3242, 'backtest_wape_naive_daily': 0.801, 'backtest_bias': 0.0133, 'backtest_p90_coverage': 0.9037}
+Wrote 52,416 backtest rows to fe_bar_tinsley_catalog.gold.forecast_backtest
+
+
+/local_disk0/.ephemeral_nfs/envs/pythonEnv-bc2a4847-1832-4f56-8b37-10099652ef1b/lib/python3.12/site-packages/mlflow/types/utils.py:452: UserWarning: Hint: Inferred schema contains integer column(s). Integer columns in Python cannot represent missing values. If your input data contains missing values at inference time, it will be encoded as floats and will cause a schema enforcement error. The best way to avoid this problem is to infer the model schema based on a realistic data sample (training dataset) that includes missing values. Alternatively, you can declare integer columns as doubles (float64) whenever these columns may have missing values. See `Handling Integers With Missing Values <https://www.mlflow.org/docs/latest/models.html#handling-integers-with-missing-values>`_ for more details.
+  warnings.warn(
+2026/12/18 15:35:23 WARNING mlflow.models.model: `artifact_path` is deprecated. Please use `name` instead.
+🔗 View Logged Model at: https://fevm-fe-bar-tinsley.cloud.databricks.com/ml/experiments/4347468143769180/models/m-649a15b2cedc4b62bc230d6aeeb78a3e?o=7474656499552418
+2026/12/18 15:35:24 INFO mlflow.pyfunc: Validating input example against model signature
+Registered model 'fe_bar_tinsley_catalog.ml.demand_forecaster' already exists. Creating a new version of this model...
+🔗 Created version '2' of model 'fe_bar_tinsley_catalog.ml.demand_forecaster': https://fevm-fe-bar-tinsley.cloud.databricks.com/explore/data/models/fe_bar_tinsley_catalog/ml/demand_forecaster/version/2?o=7474656499552418
+
+
+Registered fe_bar_tinsley_catalog.ml.demand_forecaster v2 as @champion (run 30e3b33b45bc49aa9e22a0ffb77bb322)
+🏃 View run lgbm_global_direct at: https://fevm-fe-bar-tinsley.cloud.databricks.com/ml/experiments/4347468143769180/runs/30e3b33b45bc49aa9e22a0ffb77bb322
+🧪 View experiment at: https://fevm-fe-bar-tinsley.cloud.databricks.com/ml/experiments/4347468143769180

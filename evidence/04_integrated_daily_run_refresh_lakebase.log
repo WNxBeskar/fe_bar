@@ -1,0 +1,7 @@
+Started sync pipeline dc4cd702-092f-4e6a-92d4-fd033b2757ba update 06154cb0-c5d4-43b6-a456-834c9eb9ec5b
+Sync COMPLETED; synced table state SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE
+Delta source rows: 900 | Lakebase planner.reorder_recommendations rows: 900 | match: True
+  Critical  lines=  291 units=  143426
+  High      lines=  248 units=  144723
+  Low       lines=  192 units=       0
+  Medium    lines=  169 units=   74752
