@@ -23,9 +23,19 @@ import pg  # noqa: E402
 APPROVALS = ("approval_id STRING, recommendation_id STRING, sku STRING, dc_id STRING, as_of_date DATE, "
              "recommended_qty INT, approved_qty INT, decision STRING, planner STRING, comment STRING, "
              "decided_at TIMESTAMP")
-SNAPSHOTS = {
-    "inventory_movements": "Stock moves between DCs proposed and approved in the supply chain hub",
-    "factory_orders": "Factory (purchase) orders proposed and approved in the supply chain hub",
+MOVEMENT_COLS = ("movement_id STRING, sku STRING, origin_dc_id STRING, dest_dc_id STRING, mode STRING, units INT, "
+                 "scenario STRING, status STRING, source STRING, ship_date DATE, eta DATE, est_freight_gbp DOUBLE, "
+                 "est_handling_gbp DOUBLE, est_insurance_gbp DOUBLE, est_net_duty_gbp DOUBLE, est_fixed_gbp DOUBLE, "
+                 "est_total_cost_gbp DOUBLE, lost_sales_avoided_gbp DOUBLE, lost_sales_created_gbp DOUBLE, "
+                 "net_benefit_gbp DOUBLE, rationale STRING, notes STRING, proposed_by STRING, proposed_at TIMESTAMP, "
+                 "approved_by STRING, approved_at TIMESTAMP, updated_by STRING, updated_at TIMESTAMP")
+ORDER_COLS = ("order_id STRING, sku STRING, dc_id STRING, supplier_id STRING, units INT, unit_cost_gbp DOUBLE, "
+              "order_date DATE, lead_time_days INT, promised_date DATE, status STRING, source STRING, rationale STRING, "
+              "notes STRING, proposed_by STRING, proposed_at TIMESTAMP, approved_by STRING, approved_at TIMESTAMP, "
+              "updated_by STRING, updated_at TIMESTAMP")
+SNAPSHOTS = {  # hub table -> (Delta schema, comment)
+    "inventory_movements": (MOVEMENT_COLS, "Stock moves between DCs proposed and approved in the supply chain hub"),
+    "factory_orders": (ORDER_COLS, "Factory (purchase) orders proposed and approved in the supply chain hub"),
 }
 
 
@@ -54,21 +64,20 @@ def main():
                                   ON t.approval_id = s.approval_id WHEN NOT MATCHED THEN INSERT *""").first()
                 print(f"  landed {m['num_inserted_rows']} new decision(s)")
 
-        for table, comment in SNAPSHOTS.items():
+        for table, (schema, comment) in SNAPSHOTS.items():
+            target = f"{c}.gold.hub_{table}"
+            # always exists (possibly empty) so Genie and dashboards can reference it
+            spark.sql(f"CREATE TABLE IF NOT EXISTS {target} ({schema}) "
+                      f"COMMENT '{comment} (snapshot from Lakebase hub.{table})'")
             if not exists(f"hub.{table}"):
                 print(f"hub.{table} not created yet (run gw_lakebase_setup)")
                 continue
-            cur = conn.execute(f"SELECT * FROM hub.{table}")
-            cols = [d.name for d in cur.description]
-            rows = [tuple(float(v) if v.__class__.__name__ == "Decimal" else v for v in r) for r in cur.fetchall()]
-            print(f"Read {len(rows)} row(s) from hub.{table}")
-            if not rows:
-                continue
-            spark.createDataFrame(rows, cols).write.mode("overwrite").option("overwriteSchema", "true") \
-                .saveAsTable(f"{c}.gold.hub_{table}")
-            spark.sql(f"COMMENT ON TABLE {c}.gold.hub_{table} IS '{comment} (snapshot from Lakebase hub.{table})'")
-            spark.sql(f"SELECT status, COUNT(*) AS n FROM {c}.gold.hub_{table} GROUP BY status ORDER BY status").show()
-
+            names = [f.split()[0] for f in schema.split(", ")]
+            rows = conn.execute(f"SELECT {', '.join(names)} FROM hub.{table}").fetchall()
+            rows = [tuple(float(v) if v.__class__.__name__ == "Decimal" else v for v in r) for r in rows]
+            spark.createDataFrame(rows, schema).write.mode("overwrite").saveAsTable(target)
+            print(f"Landed {len(rows)} row(s) from hub.{table} into {target}")
+            spark.sql(f"SELECT status, COUNT(*) AS n FROM {target} GROUP BY status ORDER BY status").show()
 
 if __name__ == "__main__":
     main()
