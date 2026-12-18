@@ -7,8 +7,8 @@ env:
   # Paste the space_id printed by src/genie/create_genie_space.py, then redeploy
   - name: GENIE_SPACE_ID
     value: "01f1faf326dc1d7fa8b69ab67a8ddf37"
-  # Lakebase instance; PGHOST/PGDATABASE/PGUSER are injected by the `database` app resource
-  - name: LAKEBASE_INSTANCE
-    value: gw-lakebase
+  # Lakebase Autoscaling endpoint; PGHOST/PGDATABASE/PGUSER are injected by the `postgres` app resource
+  - name: LAKEBASE_ENDPOINT
+    value: projects/gw-supply/branches/production/endpoints/primary
   - name: STREAMLIT_BROWSER_GATHER_USAGE_STATS
     value: "false"
