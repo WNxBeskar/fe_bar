@@ -3,91 +3,97 @@
   "config": {
     "sample_questions": [
       {
-        "id": "06c2a7175db24a229d5b6fdf03db20c1",
-        "question": [
-          "Which A-class SKUs in Memphis are projected to stock out in the next 14 days?"
-        ]
-      },
-      {
-        "id": "c6f72813c4cf4436a5169808f9ebde1c",
-        "question": [
-          "Show critical and high priority reorder recommendations with order value"
-        ]
-      },
-      {
-        "id": "2690915f03a94d08ac561ecedba40e03",
-        "question": [
-          "What was the fill rate by DC last quarter?"
-        ]
-      },
-      {
-        "id": "9e45147604d84761a56a166cc12697db",
-        "question": [
-          "Top 10 Citadel Contrast paints by units ordered in the last 90 days"
-        ]
-      },
-      {
-        "id": "b31b78971f934e6681de19d163326086",
-        "question": [
-          "Which supplier has the worst on-time receipt rate into Sydney?"
-        ]
-      },
-      {
-        "id": "d5e3eb6e6f8b45968dba717564a2c5dd",
-        "question": [
-          "How did the edition launch affect Warhammer 40,000 demand?"
-        ]
-      },
-      {
-        "id": "2964bfd465ae4ae088044f8538293009",
-        "question": [
-          "Total recommended order value by supplier"
-        ]
-      },
-      {
-        "id": "56690567fe0948478b480f218a8f9c58",
-        "question": [
-          "Which Combat Patrols have less than 14 days of supply?"
-        ]
-      },
-      {
-        "id": "48d3a8346a1b4436961235c0b39c2454",
-        "question": [
-          "Compare OTIF for Black Friday week vs the rest of November 2025"
-        ]
-      },
-      {
-        "id": "7279b6095caf47719c1bfdc5015c0fab",
-        "question": [
-          "Forecast units for Space Marines products next 30 days by DC"
-        ]
-      },
-      {
-        "id": "0da56e8b11a744cda14486299784031a",
-        "question": [
-          "Gross margin % by game system over the last 12 months"
-        ]
-      },
-      {
-        "id": "e62dd88a814d4f5998266b149e0cafd9",
-        "question": [
-          "Weeks of supply and weekly burn rate for AdMech by DC"
-        ]
-      },
-      {
-        "id": "e01789e5f5194d8eac2e47643ce030f4",
-        "question": [
-          "Expected lost sales from stockout risk by DC"
-        ]
-      },
-      {
-        "id": "d82472e4a7a145e8a8d541ce98413bc9",
+        "id": "031d7e3d6ebb51da9f026e0da0ee5d28",
         "question": [
           "Cheapest way to move 20 cases of Contrast paint from Sydney to Memphis, and the tariff impact"
         ]
       },
       {
-        "id": "e22a20a9b239462191e1a9333d5a8ee1",
+        "id": "126968b405585846bf0600b8a15bbae1",
+        "question": [
+          "Which Combat Patrols have less than 14 days of supply?"
+        ]
+      },
+      {
+        "id": "1f335c542a8355c5b6cfeb8ee90ca4b6",
+        "question": [
+          "Gross margin % by game system over the last 12 months"
+        ]
+      },
+      {
+        "id": "229717ab6ae1523a8544e22f533ee176",
+        "question": [
+          "Which supplier has the worst on-time receipt rate into Sydney?"
+        ]
+      },
+      {
+        "id": "635b8ec4c7ff5d13a22432f1f6594e16",
+        "question": [
+          "Forecast units for Space Marines products next 30 days by DC"
+        ]
+      },
+      {
+        "id": "637bbf5404db577084c55fb971d1ee42",
+        "question": [
+          "Compare OTIF for Black Friday week vs the rest of November 2025"
+        ]
+      },
+      {
+        "id": "694b041b3f3b5940ac1d43cfad93f5d3",
+        "question": [
+          "What was the fill rate by DC last quarter?"
+        ]
+      },
+      {
+        "id": "6fcda7bc95a9589a9c39e433f0acfadb",
+        "question": [
+          "Expected lost sales from stockout risk by DC"
+        ]
+      },
+      {
+        "id": "71dd45e260f155c7b893717d6c03b946",
+        "question": [
+          "Top 10 Citadel Contrast paints by units ordered in the last 90 days"
+        ]
+      },
+      {
+        "id": "75c61e791dd55cffa985e6d87677f8a8",
+        "question": [
+          "Total recommended order value by supplier"
+        ]
+      },
+      {
+        "id": "7632397d60f75d2ea95c5cbb311d9c40",
+        "question": [
+          "Weeks of supply and weekly burn rate for AdMech by DC"
+        ]
+      },
+      {
+        "id": "78741feea8bc57059e7f686a21cd7b26",
+        "question": [
+          "Which A-class SKUs in Memphis are projected to stock out in the next 14 days?"
+        ]
+      },
+      {
+        "id": "acafbd1abca35684b145bea6305a6cb3",
+        "question": [
+          "Show critical and high priority reorder recommendations with order value"
+        ]
+      },
+      {
+        "id": "b134a49f14415e669405182ba5b95eb3",
+        "question": [
+          "Which SKUs have open factory orders arriving after their projected stockout date?"
+        ]
+      },
+      {
+        "id": "c9258ec33fc5510ba12c3b616c42c6dd",
+        "question": [
+          "How did the edition launch affect Warhammer 40,000 demand?"
+        ]
+      },
+      {
+        "id": "fef47608aa745e4da41771c8df461c0f",
         "question": [
           "How does the US 25% tariff scenario change the cost of moving 40k stock into Memphis?"
         ]
@@ -161,9 +167,9 @@
   "instructions": {
     "text_instructions": [
       {
-        "id": "3cf92bf7eb2c417081eb1d4a33a04cd5",
+        "id": "7a731e06d5e3547f96731dd1a547858b",
         "content": [
-          "Domain: Games Workshop (Warhammer) product distribution. DC codes: DC-MEM = Memphis (US), DC-NOT = Nottingham (UK),\nDC-EUR = Rotterdam EU hub, DC-SYD = Sydney. When a user names a city or region, map it to the dc_id.\n- silver.dim_product is SCD Type 2: always filter `__END_AT IS NULL` for current product attributes and prices.\n- Categories include Warhammer 40,000, Age of Sigmar, Kill Team, Horus Heresy, Warhammer Underworlds, Citadel Colour\n  (paints: Base, Layer, Shade, Contrast, Technical, Spray), Hobby Tools and Black Library. \"Paints\" means category\n  'Citadel Colour'. \"Contrast\" means subcategory 'Contrast'. A \"Combat Patrol\" is subcategory 'Combat Patrol'.\n- Pre-orders open on a Saturday one week before release (\"pre-order Saturday\"); see silver.release_calendar.\n- Fill rate = units_shipped / units_ordered. OTIF = order lines delivered on time and in full (otif_rate).\n- \"Stockout\" or \"out of stock\" = qty_on_hand = 0 (inventory) or stockout_flag = true (demand censored).\n- Reorder questions: use gold.reorder_recommendations. reorder_flag = true means inventory_position <= reorder_point.\n  Priority order: Critical > High > Medium > Low. Value of an order = recommended_qty * unit_cost_gbp.\n- Planner decisions: gold.reorder_approvals (one row per decision, latest decided_at wins per recommendation_id).\n  \"Approved value\" = approved_qty * unit_cost_gbp joined from gold.reorder_recommendations.\n- KPI questions (net sales, gross margin, lost sales, fill rate, OTIF, burn rate, weeks of supply, turns, stockout\n  probability, expected lost sales, forecast accuracy / actual vs projected, supplier on-time) should use the\n  gold_semantic metric views with MEASURE(`<measure name>`) so definitions match the business glossary.\n- Faction shorthand: SM = Space Marines, BA = Blood Angels, AdMech = Adeptus Mechanicus, AM / Guard = Astra Militarum,\n  CSM = Chaos Space Marines, DG = Death Guard, TS = Thousand Sons, GK = Grey Knights, Nids = Tyranids, Crons = Necrons,\n  SCE = Stormcast Eternals. Use the `Faction Abbrev` dimension or silver.dim_product.faction.\n- Stock moves between DCs: use gold_semantic.stock_move_costs (what-if cost per unit by SKU, lane, mode and\n  `Tariff Scenario`; default to 'Baseline' unless the user names a scenario) and gold_semantic.logistics_spend\n  (historical transfer actuals). Total move cost = `Avg Fixed Cost Per Move GBP` + units x\n  `Avg Variable Cost Per Unit GBP`. Net duty can be negative when US duty-paid stock is re-exported (drawback).\n  Logistics and tariff data are simulated, illustrative rates.\n- \"Burn rate\" = units shipped per week. \"WOS\" = weeks of supply = on hand / weekly burn rate.\n- Monetary values are GBP. Report units as whole numbers and rates as percentages.\n- \"Last quarter\" / \"last month\" are relative to the latest date in the data, not today's date.\n"
+          "Domain: Games Workshop (Warhammer) product distribution. DC codes: DC-MEM = Memphis (US), DC-NOT = Nottingham (UK),\nDC-EUR = Rotterdam EU hub, DC-SYD = Sydney. When a user names a city or region, map it to the dc_id.\n- silver.dim_product is SCD Type 2: always filter `__END_AT IS NULL` for current product attributes and prices.\n- Categories include Warhammer 40,000, Age of Sigmar, Kill Team, Horus Heresy, Warhammer Underworlds, Citadel Colour\n  (paints: Base, Layer, Shade, Contrast, Technical, Spray), Hobby Tools and Black Library. \"Paints\" means category\n  'Citadel Colour'. \"Contrast\" means subcategory 'Contrast'. A \"Combat Patrol\" is subcategory 'Combat Patrol'.\n- Pre-orders open on a Saturday one week before release (\"pre-order Saturday\"); see silver.release_calendar.\n- Fill rate = units_shipped / units_ordered. OTIF = order lines delivered on time and in full (otif_rate).\n- \"Stockout\" or \"out of stock\" = qty_on_hand = 0 (inventory) or stockout_flag = true (demand censored).\n- Reorder questions: use gold.reorder_recommendations. reorder_flag = true means inventory_position <= reorder_point.\n  Priority order: Critical > High > Medium > Low. Value of an order = recommended_qty * unit_cost_gbp.\n- Planner decisions: gold.reorder_approvals (one row per decision, latest decided_at wins per recommendation_id).\n  \"Approved value\" = approved_qty * unit_cost_gbp joined from gold.reorder_recommendations.\n- KPI questions (net sales, gross margin, lost sales, fill rate, OTIF, burn rate, weeks of supply, turns, stockout\n  probability, expected lost sales, forecast accuracy / actual vs projected, supplier on-time) should use the\n  gold_semantic metric views with MEASURE(`<measure name>`) so definitions match the business glossary.\n- Faction shorthand: SM = Space Marines, BA = Blood Angels, AdMech = Adeptus Mechanicus, AM / Guard = Astra Militarum,\n  CSM = Chaos Space Marines, DG = Death Guard, TS = Thousand Sons, GK = Grey Knights, Nids = Tyranids, Crons = Necrons,\n  SCE = Stormcast Eternals. Use the `Faction Abbrev` dimension or silver.dim_product.faction.\n- Stock moves between DCs: use gold_semantic.stock_move_costs (what-if cost per unit by SKU, lane, mode and\n  `Tariff Scenario`; default to 'Baseline' unless the user names a scenario) and gold_semantic.logistics_spend\n  (historical transfer actuals). Total move cost = `Avg Fixed Cost Per Move GBP` + units x\n  `Avg Variable Cost Per Unit GBP`. Net duty can be negative when US duty-paid stock is re-exported (drawback).\n  Logistics and tariff data are simulated, illustrative rates.\n- Supply chain hub: planners propose and approve stock moves between DCs and factory (purchase) orders in the hub\n  app. Decisions live in Lakebase and the daily job lands them into gold.hub_inventory_movements and\n  gold.hub_factory_orders (current-state snapshots, when any exist). Status flow for moves: Proposed -> Approved ->\n  In Transit -> Received (or Rejected / Cancelled); for factory orders: Proposed -> Approved -> Received.\n  \"Proposals\" or \"pending approvals\" = status 'Proposed'. source = 'Recommender' (hub engine), 'Assistant' (hub chat\n  assistant, never self-approved) or 'User'. approved_by is always a person. Move economics: est_total_cost_gbp,\n  lost_sales_avoided_gbp, lost_sales_created_gbp, net_benefit_gbp; a move is only recommended when lost sales\n  created at the origin plus the move cost are less than the lost sales avoided at the destination.\n- Open factory orders already placed: gold.inventory_position.qty_open_po and next_po_promised_date.\n- \"Burn rate\" = units shipped per week. \"WOS\" = weeks of supply = on hand / weekly burn rate.\n- Monetary values are GBP. Report units as whole numbers and rates as percentages.\n- \"Last quarter\" / \"last month\" are relative to the latest date in the data, not today's date.\n"
         ]
       }
     ]
