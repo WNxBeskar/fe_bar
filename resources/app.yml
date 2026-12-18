@@ -14,3 +14,8 @@ resources:
             branch: projects/gw-supply/branches/production
             database: projects/gw-supply/branches/production/databases/${resources.postgres_databases.gw_ops.database_id}
             permission: CAN_CONNECT_AND_CREATE
+        - name: genie-space
+          genie_space:
+            name: GW supply chain planner
+            space_id: ${resources.genie_spaces.supply_chain.id}
+            permission: CAN_RUN
