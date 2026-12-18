@@ -4,6 +4,8 @@ Every file here is real output from the `fe-bar` FEVM workspace, captured on 202
 `scripts/capture_evidence.py`, which calls the Jobs API, the SQL Statement API, the Genie API and the Lakebase API.
 Tokens are scrubbed and all data is synthetic.
 
+**Build session (Claude Code) ID:** `ae3f25aa-bd84-4934-a915-fdc842ec9c06`; transcript in `transcript/`.
+
 ## Read in this order
 
 | # | File | What it proves |
