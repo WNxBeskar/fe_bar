@@ -65,6 +65,14 @@ resources:
             python_file: ../src/semantic/build_metric_views.py
             parameters: ["--catalog", "${var.catalog}"]
 
+        - task_key: build_serving_tables
+          depends_on:
+            - task_key: build_semantic_layer
+          environment_key: ml
+          spark_python_task:
+            python_file: ../src/serving/build_serving_tables.py
+            parameters: ["--catalog", "${var.catalog}"]
+
         - task_key: refresh_lakebase
           depends_on:
             - task_key: reorder_calc
